@@ -4,6 +4,7 @@ import com.barber.resevation.dto.AdminSecurityUpdateRequest;
 import com.barber.resevation.dto.CreateTimeSlotRequest;
 import com.barber.resevation.entity.Appointment;
 import com.barber.resevation.entity.TimeSlot;
+import com.barber.resevation.security.CurrentAdminService;
 import com.barber.resevation.service.AdminService;
 import com.barber.resevation.service.AppointmentService;
 import com.barber.resevation.service.TimeSlotService;
@@ -12,7 +13,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -27,17 +27,19 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/admin")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 @SecurityRequirement(name = "Bearer Authentication")
 public class AdminController {
 
     private final AppointmentService appointmentService;
     private final TimeSlotService timeSlotService;
+    private final CurrentAdminService currentAdminService;
     private final AdminService adminService;
+
 
     /* --- RANDEVU YÖNETİMİ --- */
 
@@ -45,6 +47,9 @@ public class AdminController {
     public ResponseEntity<List<Appointment>> getDailyAppointments(
             @RequestParam Long shopId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+
+        currentAdminService.verifyShopAccess(shopId);
+
         return ResponseEntity.ok(appointmentService.getDailyAppointments(shopId, date));
     }
 
@@ -53,6 +58,9 @@ public class AdminController {
             @RequestParam Long shopId,
             @PathVariable Long id,
             @RequestParam String status) {
+
+        currentAdminService.verifyShopAccess(shopId);
+
         return ResponseEntity.ok(appointmentService.updateStatus(shopId, id, status));
     }
 
@@ -62,10 +70,13 @@ public class AdminController {
     public ResponseEntity<TimeSlot> createSlot(
             @RequestParam Long shopId,
             @Valid @RequestBody CreateTimeSlotRequest request) {
+
+        currentAdminService.verifyShopAccess(shopId);
+
         return ResponseEntity.ok(timeSlotService.createSlot(shopId, request));
     }
 
-    // Berberin toplu slot üretmesi: POST /api/v1/admin/generate
+
     @PostMapping("/generate")
     public ResponseEntity<List<TimeSlot>> generateSlots(
             @RequestParam Long shopId,
@@ -73,27 +84,32 @@ public class AdminController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime start,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime end,
             @RequestParam int duration) {
+
+        currentAdminService.verifyShopAccess(shopId);
+
         return ResponseEntity.ok(timeSlotService.generateSlots(shopId, date, start, end, duration));
     }
 
-    // Günü Kapatma (Boş Slotları Silme): DELETE /api/v1/admin/slots/by-date
     @DeleteMapping("/slots/by-date/{shopId}/{date}")
     public ResponseEntity<?> closeDayByDeletingEmptySlots(
             @PathVariable("shopId") Long shopId,
             @PathVariable("date") String dateStr) {
 
+        currentAdminService.verifyShopAccess(shopId);
         LocalDate date = LocalDate.parse(dateStr);
         timeSlotService.deleteEmptySlotsByDate(shopId, date);
 
         return ResponseEntity.ok("Seçilen tarihteki boş slotlar başarıyla temizlendi.");
     }
 
-    // Berberin boş slot silmesi: DELETE /api/v1/admin/slots/{id}
     @DeleteMapping("/slots/{id}")
     public ResponseEntity<Void> deleteSlot(
             @PathVariable Long id,
             @RequestParam Long shopId) {
+
+        currentAdminService.verifyShopAccess(shopId);
         timeSlotService.deleteSlot(id, shopId);
+
         return ResponseEntity.noContent()
                 .build();
     }
@@ -101,11 +117,15 @@ public class AdminController {
     /* --- GÜVENLİK --- */
 
     @PutMapping("/{adminId}/security")
-    public ResponseEntity<?> updateSecurity(
+    public ResponseEntity<Map<String, String>> updateSecurity(
             @PathVariable Long adminId,
             @Valid @RequestBody AdminSecurityUpdateRequest request) {
-        adminService.updateSecurityInfo(adminId, request);
-        return ResponseEntity.ok("Güvenlik bilgileri başarıyla güncellendi.");
+        currentAdminService.verifyAdminAccess(adminId);
+        String newToken = adminService.updateSecurityInfo(adminId, request);
+        return ResponseEntity.ok(Map.of(
+                "message", "Güvenlik bilgileri başarıyla güncellendi.",
+                "token", newToken
+        ));
     }
 
     /* --- MÜŞTERİ YÖNETİMİ (KARA LİSTE) --- */
@@ -115,7 +135,10 @@ public class AdminController {
             @RequestParam("shopId") Long shopId,
             @RequestParam("phone") String phone,
             @RequestParam(value = "reason", defaultValue = "Randevuya gelmedi") String reason) {
+
+        currentAdminService.verifyShopAccess(shopId);
         adminService.banCustomer(shopId, phone, reason);
+
         return ResponseEntity.ok("Müşteri başarıyla kara listeye eklendi.");
     }
 }

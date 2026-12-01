@@ -3,6 +3,7 @@ package com.barber.resevation.controller;
 import com.barber.resevation.dto.ShopStatusUpdateRequest;
 import com.barber.resevation.dto.ShopUpdateRequest;
 import com.barber.resevation.entity.Shop;
+import com.barber.resevation.security.CurrentAdminService;
 import com.barber.resevation.service.ShopService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,9 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ShopController {
 
     private final ShopService shopService;
+    private final CurrentAdminService currentAdminService;
 
-    public ShopController(ShopService shopService) {
+    public ShopController(ShopService shopService,CurrentAdminService currentAdminService) {
         this.shopService = shopService;
+        this.currentAdminService= currentAdminService;
     }
 
     @GetMapping("/slug/{slug}")
@@ -30,12 +33,14 @@ public class ShopController {
 
     @PutMapping("/{shopId}")
     public ResponseEntity<?> updateShopDetails(@PathVariable Long shopId, @RequestBody ShopUpdateRequest request) {
+        currentAdminService.verifyShopAccess(shopId);
         shopService.updateShopDetails(shopId, request);
         return ResponseEntity.ok("Dükkan bilgileri başarıyla güncellendi.");
     }
 
     @PatchMapping("/{shopId}/status")
     public ResponseEntity<?> updateShopStatus(@PathVariable Long shopId, @RequestBody ShopStatusUpdateRequest request) {
+        currentAdminService.verifyShopAccess(shopId);
         shopService.updateShopStatus(shopId, request.isActive());
         return ResponseEntity.ok("Dükkan durumu güncellendi.");
     }

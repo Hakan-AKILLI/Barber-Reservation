@@ -3,6 +3,7 @@ package com.barber.resevation.service;
 import com.barber.resevation.dto.AppointmentBookingRequest;
 import com.barber.resevation.entity.Appointment;
 import com.barber.resevation.entity.TimeSlot;
+import com.barber.resevation.exception.ForbiddenOperationException;
 import com.barber.resevation.repository.AppointmentRepository;
 import com.barber.resevation.repository.BlacklistRepository;
 import com.barber.resevation.repository.TimeSlotRepository;
@@ -31,7 +32,8 @@ public class AppointmentService {
         // 2. [YENİ] KARA LİSTE KONTROLÜ (Fail-Fast)
         // Müşterinin bu dükkandan banlanıp banlanmadığını kontrol ediyoruz
         boolean isBanned = blacklistRepository.existsByShopIdAndCustomerPhone(
-                slot.getShop().getId(),
+                slot.getShop()
+                        .getId(),
                 request.getCustomerPhone()
         );
 
@@ -70,6 +72,7 @@ public class AppointmentService {
 
         return savedAppointment;
     }
+
     @Transactional
     public void cancelAppointment(String cancellationCode) {
         // İptal kodu zaten eşsiz (unique) olduğu için burada shopId'ye gerek yok.
@@ -102,8 +105,10 @@ public class AppointmentService {
                 .orElseThrow(() -> new IllegalArgumentException("Randevu bulunamadı."));
 
         // GÜVENLİK KONTROLÜ: İşlem yapılmak istenen randevu, işlemi yapan adminin dükkanına mı ait?
-        if (!appointment.getShop().getId().equals(shopId)) {
-            throw new IllegalStateException("Bu randevu üzerinde işlem yapma yetkiniz bulunmuyor.");
+        if (!appointment.getShop()
+                .getId()
+                .equals(shopId)) {
+            throw new ForbiddenOperationException("Bu randevu üzerinde işlem yapma yetkiniz bulunmuyor.");
         }
 
         appointment.setStatus(newStatus.toUpperCase());

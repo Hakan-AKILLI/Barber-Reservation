@@ -1,15 +1,17 @@
 package com.barber.resevation.controller;
 
+import com.barber.resevation.dto.AdminProfileResponse;
 import com.barber.resevation.dto.AuthRequest;
 import com.barber.resevation.entity.Admin;
 import com.barber.resevation.repository.AdminRepository;
+import com.barber.resevation.security.CurrentAdminService;
 import com.barber.resevation.security.JwtService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,11 +23,11 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class AuthController {
 
     private final AdminRepository adminRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CurrentAdminService currentAdminService; // alanlara ekle
     private final JwtService jwtService;
 
     @PostMapping("/login")
@@ -43,5 +45,20 @@ public class AuthController {
 
         String token = jwtService.generateToken(admin.getUsername());
         return ResponseEntity.ok(Map.of("token", token));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<AdminProfileResponse> getCurrentAdminProfile() {
+        Admin admin = currentAdminService.getCurrentAdmin();
+        return ResponseEntity.ok(AdminProfileResponse.builder()
+                .id(admin.getId())
+                .username(admin.getUsername())
+                .shopId(admin.getShop()
+                        .getId())
+                .shopName(admin.getShop()
+                        .getName())
+                .shopSlug(admin.getShop()
+                        .getSlug())
+                .build());
     }
 }
