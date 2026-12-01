@@ -1,5 +1,5 @@
-import { useState, useEffect, type SyntheticEvent } from 'react';
-import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
+import { useState, useEffect, type SyntheticEvent } from "react";
+import { useParams, useNavigate, useOutletContext } from "react-router-dom";
 import {
   getAdminAppointments,
   getAdminAppointmentsByRange,
@@ -8,9 +8,9 @@ import {
   closeDaySlots,
   extractApiErrorMessage,
   type Appointment,
-} from '../../services/api';
-import type { TimeSlot } from '../../types';
-import type { AdminOutletContext } from './AdminLayout';
+} from "../../services/api";
+import type { TimeSlot } from "../../types";
+import type { AdminOutletContext } from "./AdminLayout";
 
 export default function AdminCalendar() {
   const { slug } = useParams<{ slug: string }>();
@@ -26,26 +26,31 @@ export default function AdminCalendar() {
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const [selectedDayAppointments, setSelectedDayAppointments] = useState<Appointment[]>([]);
+  const [selectedDayAppointments, setSelectedDayAppointments] = useState<
+    Appointment[]
+  >([]);
   const [selectedDaySlots, setSelectedDaySlots] = useState<TimeSlot[]>([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-  const [quickStart, setQuickStart] = useState('');
-  const [quickEnd, setQuickEnd] = useState('');
+  const [quickStart, setQuickStart] = useState("");
+  const [quickEnd, setQuickEnd] = useState("");
 
   const [modalConfig, setModalConfig] = useState<{
     isOpen: boolean;
-    type: 'success' | 'error';
+    type: "success" | "error";
     title: string;
     message: string;
-  }>({ isOpen: false, type: 'success', title: '', message: '' });
+  }>({ isOpen: false, type: "success", title: "", message: "" });
 
   const [isConfirmCloseDayOpen, setIsConfirmCloseDayOpen] = useState(false);
   const [isClosingDay, setIsClosingDay] = useState(false);
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
-  const monthName = currentDate.toLocaleString('tr-TR', { month: 'long', year: 'numeric' });
+  const monthName = currentDate.toLocaleString("tr-TR", {
+    month: "long",
+    year: "numeric",
+  });
 
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstDayOfWeek = new Date(year, month, 1).getDay();
@@ -56,8 +61,8 @@ export default function AdminCalendar() {
 
     const fetchMonthData = async () => {
       try {
-        const startDateStr = `${year}-${String(month + 1).padStart(2, '0')}-01`;
-        const endDateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
+        const startDateStr = `${year}-${String(month + 1).padStart(2, "0")}-01`;
+        const endDateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(daysInMonth).padStart(2, "0")}`;
 
         const [appData, slotData] = await Promise.all([
           getAdminAppointmentsByRange(shopId, startDateStr, endDateStr),
@@ -69,7 +74,7 @@ export default function AdminCalendar() {
           setMonthSlots(slotData);
         }
       } catch (error) {
-        console.error('Ay verileri çekilemedi:', error);
+        console.error("Ay verileri çekilemedi:", error);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -93,7 +98,7 @@ export default function AdminCalendar() {
   };
 
   const handleDayClick = async (dayNumber: number) => {
-    const formattedDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNumber).padStart(2, '0')}`;
+    const formattedDate = `${year}-${String(month + 1).padStart(2, "0")}-${String(dayNumber).padStart(2, "0")}`;
     setSelectedDateStr(formattedDate);
     setIsDrawerOpen(true);
 
@@ -105,7 +110,7 @@ export default function AdminCalendar() {
       setSelectedDayAppointments(appData);
       setSelectedDaySlots(slotData.filter((s: TimeSlot) => !s.booked));
     } catch (error) {
-      console.error('Gün detayları çekilemedi:', error);
+      console.error("Gün detayları çekilemedi:", error);
     }
   };
 
@@ -130,18 +135,21 @@ export default function AdminCalendar() {
       setIsConfirmCloseDayOpen(false);
       setModalConfig({
         isOpen: true,
-        type: 'success',
-        title: 'GÜN KAPATILDI',
-        message: 'Seçilen tarihteki boş slotlar başarıyla temizlendi.',
+        type: "success",
+        title: "GÜN KAPATILDI",
+        message: "Seçilen tarihteki boş slotlar başarıyla temizlendi.",
       });
     } catch (error) {
-      console.error('Gün kapatılamadı:', error);
+      console.error("Gün kapatılamadı:", error);
       setIsConfirmCloseDayOpen(false);
       setModalConfig({
         isOpen: true,
-        type: 'error',
-        title: 'HATA OLUŞTU',
-        message: extractApiErrorMessage(error, 'Boş slotlar silinirken bir sorunla karşılaşıldı.'),
+        type: "error",
+        title: "HATA OLUŞTU",
+        message: extractApiErrorMessage(
+          error,
+          "Boş slotlar silinirken bir sorunla karşılaşıldı.",
+        ),
       });
     } finally {
       setIsClosingDay(false);
@@ -155,9 +163,9 @@ export default function AdminCalendar() {
     if (quickEnd <= quickStart) {
       setModalConfig({
         isOpen: true,
-        type: 'error',
-        title: 'GEÇERSİZ SAAT',
-        message: 'Bitiş saati başlangıç saatinden sonra olmalıdır.',
+        type: "error",
+        title: "GEÇERSİZ SAAT",
+        message: "Bitiş saati başlangıç saatinden sonra olmalıdır.",
       });
       return;
     }
@@ -168,8 +176,8 @@ export default function AdminCalendar() {
         startTime: `${quickStart}:00`,
         endTime: `${quickEnd}:00`,
       });
-      setQuickStart('');
-      setQuickEnd('');
+      setQuickStart("");
+      setQuickEnd("");
 
       const [appData, slotData] = await Promise.all([
         getAdminAppointments(shopId, selectedDateStr),
@@ -179,12 +187,15 @@ export default function AdminCalendar() {
       setSelectedDaySlots(slotData.filter((s: TimeSlot) => !s.booked));
       setRefreshKey((prev) => prev + 1);
     } catch (error) {
-      console.error('Slot oluşturulamadı:', error);
+      console.error("Slot oluşturulamadı:", error);
       setModalConfig({
         isOpen: true,
-        type: 'error',
-        title: 'SLOT OLUŞTURULAMADI',
-        message: extractApiErrorMessage(error, 'Slot oluşturulurken bir hata oluştu.'),
+        type: "error",
+        title: "SLOT OLUŞTURULAMADI",
+        message: extractApiErrorMessage(
+          error,
+          "Slot oluşturulurken bir hata oluştu.",
+        ),
       });
     }
   };
@@ -241,20 +252,20 @@ export default function AdminCalendar() {
 
             {Array.from({ length: daysInMonth }).map((_, index) => {
               const dayNum = index + 1;
-              const formattedDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+              const formattedDate = `${year}-${String(month + 1).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
 
               const dayApps = monthAppointments.filter(
-                (app) => app.timeSlot?.slotDate === formattedDate
+                (app) => app.timeSlot?.slotDate === formattedDate,
               );
               const emptyDaySlots = monthSlots.filter(
-                (slot) => slot.slotDate === formattedDate && !slot.booked
+                (slot) => slot.slotDate === formattedDate && !slot.booked,
               );
 
               const confirmedCount = dayApps.filter(
-                (a) => a.status?.toUpperCase() === 'CONFIRMED'
+                (a) => a.status?.toUpperCase() === "CONFIRMED",
               ).length;
               const cancelledCount = dayApps.filter(
-                (a) => a.status?.toUpperCase() === 'CANCELLED'
+                (a) => a.status?.toUpperCase() === "CANCELLED",
               ).length;
 
               return (
@@ -264,13 +275,19 @@ export default function AdminCalendar() {
                   className="min-h-[110px] p-2 border-b border-r border-gray-200 cursor-pointer transition-all hover:bg-[#F5F4EF] relative group flex flex-col justify-between bg-white"
                 >
                   <div className="flex justify-between items-start">
-                    <span className="font-black text-lg text-[#1A1A1A]">{dayNum}</span>
+                    <span className="font-black text-lg text-[#1A1A1A]">
+                      {dayNum}
+                    </span>
                   </div>
 
                   <div className="mt-2 flex flex-col items-start gap-1">
                     {dayApps.length > 0 && (
                       <div className="text-[11px] font-bold bg-[#1A1A1A] text-white px-1.5 py-0.5 inline-block">
-                        [ {dayApps.length} Randevu ]
+                        {confirmedCount > 0 && (
+                          <div className="text-[11px] font-bold bg-[#1A1A1A] text-white px-1.5 py-0.5 inline-block">
+                            [ {confirmedCount} Randevu ]
+                          </div>
+                        )}
                       </div>
                     )}
                     {emptyDaySlots.length > 0 && (
@@ -371,7 +388,8 @@ export default function AdminCalendar() {
                 <h4 className="font-black text-sm uppercase tracking-wider text-[#1A1A1A]">
                   O Günün Çizelgesi
                 </h4>
-                {selectedDayAppointments.length === 0 && selectedDaySlots.length === 0 ? (
+                {selectedDayAppointments.length === 0 &&
+                selectedDaySlots.length === 0 ? (
                   <p className="text-gray-400 font-medium text-sm py-4">
                     Bu gün için herhangi bir slot veya randevu bulunmuyor.
                   </p>
@@ -381,18 +399,25 @@ export default function AdminCalendar() {
                       <div
                         key={app.id}
                         className={`bg-[#F5F4EF] p-3 border-l-4 flex justify-between items-center ${
-                          app.status === 'CANCELLED' ? 'border-red-600' : 'border-blue-600'
+                          app.status === "CANCELLED"
+                            ? "border-red-600"
+                            : "border-blue-600"
                         }`}
                       >
                         <div>
                           <p className="font-bold text-sm text-[#1A1A1A]">
-                            [{app.customerName}] • {app.timeSlot?.startTime.slice(0, 5)}
+                            [{app.customerName}] •{" "}
+                            {app.timeSlot?.startTime.slice(0, 5)}
                           </p>
-                          <p className="text-xs text-gray-500">{app.serviceType}</p>
+                          <p className="text-xs text-gray-500">
+                            {app.serviceType}
+                          </p>
                         </div>
                         <span
                           className={`text-xs font-black uppercase ${
-                            app.status === 'CANCELLED' ? 'text-red-600' : 'text-blue-600'
+                            app.status === "CANCELLED"
+                              ? "text-red-600"
+                              : "text-blue-600"
                           }`}
                         >
                           {app.status}
@@ -405,7 +430,8 @@ export default function AdminCalendar() {
                         className="bg-gray-50 p-3 border border-dashed border-gray-300 flex justify-between items-center"
                       >
                         <span className="text-xs font-bold text-gray-400">
-                          Boş Slot • {slot.startTime.slice(0, 5)} - {slot.endTime.slice(0, 5)}
+                          Boş Slot • {slot.startTime.slice(0, 5)} -{" "}
+                          {slot.endTime.slice(0, 5)}
                         </span>
                       </div>
                     ))}
@@ -433,9 +459,12 @@ export default function AdminCalendar() {
               </h3>
               <p className="text-red-800 font-bold text-sm uppercase tracking-wide">
                 <span className="block mb-2">
-                  {selectedDateStr} tarihindeki tüm BOŞ SAATLER kalıcı olarak silinecektir.
+                  {selectedDateStr} tarihindeki tüm BOŞ SAATLER kalıcı olarak
+                  silinecektir.
                 </span>
-                <span className="block text-xs">(Dolu randevular silinmez)</span>
+                <span className="block text-xs">
+                  (Dolu randevular silinmez)
+                </span>
               </p>
             </div>
             <div className="flex gap-4">
@@ -451,7 +480,7 @@ export default function AdminCalendar() {
                 disabled={isClosingDay}
                 className="flex-1 border-2 border-red-600 bg-red-600 text-white py-3 font-bold uppercase hover:bg-red-700 cursor-pointer disabled:opacity-50"
               >
-                {isClosingDay ? 'SİLİNİYOR...' : 'EVET, SİL'}
+                {isClosingDay ? "SİLİNİYOR..." : "EVET, SİL"}
               </button>
             </div>
           </div>
@@ -464,15 +493,17 @@ export default function AdminCalendar() {
           <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-8 max-w-md w-full shadow-[8px_8px_0px_0px_rgba(26,26,26,1)]">
             <div
               className={`inline-block px-3 py-1 text-xs font-black uppercase tracking-widest text-white mb-4 ${
-                modalConfig.type === 'success' ? 'bg-[#1A1A1A]' : 'bg-red-600'
+                modalConfig.type === "success" ? "bg-[#1A1A1A]" : "bg-red-600"
               }`}
             >
-              {modalConfig.type === 'success' ? 'BAŞARILI' : 'HATA'}
+              {modalConfig.type === "success" ? "BAŞARILI" : "HATA"}
             </div>
             <h3 className="text-2xl font-black uppercase tracking-tighter text-[#1A1A1A] mb-2">
               {modalConfig.title}
             </h3>
-            <p className="text-gray-700 font-bold text-sm mb-6">{modalConfig.message}</p>
+            <p className="text-gray-700 font-bold text-sm mb-6">
+              {modalConfig.message}
+            </p>
             <button
               onClick={() => setModalConfig({ ...modalConfig, isOpen: false })}
               className="w-full bg-[#1A1A1A] text-white py-3 font-black uppercase tracking-widest hover:bg-black cursor-pointer"

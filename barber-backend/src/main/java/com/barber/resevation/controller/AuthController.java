@@ -6,6 +6,7 @@ import com.barber.resevation.entity.Admin;
 import com.barber.resevation.repository.AdminRepository;
 import com.barber.resevation.security.CurrentAdminService;
 import com.barber.resevation.security.JwtService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -47,6 +48,7 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("token", token));
     }
 
+    @SecurityRequirement(name = "Bearer Authentication")
     @GetMapping("/me")
     public ResponseEntity<AdminProfileResponse> getCurrentAdminProfile() {
         Admin admin = currentAdminService.getCurrentAdmin();
