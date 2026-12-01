@@ -47,7 +47,7 @@ public class Appointment {
     private TimeSlot timeSlot;
 
     @Column(nullable = false)
-    private String status; // CONFIRMED, CANCELLED, COMPLETED
+    private String status; // CONFIRMED, CANCELLED
 
     @Column(nullable = false, unique = true)
     private String cancellationCode;

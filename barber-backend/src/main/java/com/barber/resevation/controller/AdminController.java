@@ -1,6 +1,7 @@
 package com.barber.resevation.controller;
 
 import com.barber.resevation.dto.AdminSecurityUpdateRequest;
+import com.barber.resevation.dto.BlacklistResponse;
 import com.barber.resevation.dto.CreateTimeSlotRequest;
 import com.barber.resevation.entity.Appointment;
 import com.barber.resevation.entity.TimeSlot;
@@ -64,6 +65,15 @@ public class AdminController {
         return ResponseEntity.ok(appointmentService.updateStatus(shopId, id, status));
     }
 
+    @GetMapping("/appointments/range")
+    public ResponseEntity<List<Appointment>> getAppointmentsByRange(
+            @RequestParam Long shopId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        currentAdminService.verifyShopAccess(shopId);
+        return ResponseEntity.ok(appointmentService.getAppointmentsByDateRange(shopId, startDate, endDate));
+    }
+
     /* --- SLOT YÖNETİMİ --- */
 
     @PostMapping("/slots")
@@ -88,6 +98,16 @@ public class AdminController {
         currentAdminService.verifyShopAccess(shopId);
 
         return ResponseEntity.ok(timeSlotService.generateSlots(shopId, date, start, end, duration));
+    }
+
+    @GetMapping("/slots")
+    public ResponseEntity<List<TimeSlot>> getAdminSlots(
+            @RequestParam Long shopId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        currentAdminService.verifyShopAccess(shopId);
+        LocalDate effectiveEndDate = (endDate != null) ? endDate : startDate;
+        return ResponseEntity.ok(timeSlotService.getSlotsForAdmin(shopId, startDate, effectiveEndDate));
     }
 
     @DeleteMapping("/slots/by-date/{shopId}/{date}")
@@ -140,5 +160,21 @@ public class AdminController {
         adminService.banCustomer(shopId, phone, reason);
 
         return ResponseEntity.ok("Müşteri başarıyla kara listeye eklendi.");
+    }
+
+    @GetMapping("/blacklist")
+    public ResponseEntity<List<BlacklistResponse>> getBlacklist(@RequestParam Long shopId) {
+        currentAdminService.verifyShopAccess(shopId);
+        return ResponseEntity.ok(adminService.getBlacklist(shopId));
+    }
+
+    @DeleteMapping("/blacklist/{id}")
+    public ResponseEntity<Void> unbanCustomer(
+            @PathVariable Long id,
+            @RequestParam Long shopId) {
+        currentAdminService.verifyShopAccess(shopId);
+        adminService.unbanCustomer(shopId, id);
+        return ResponseEntity.noContent()
+                .build();
     }
 }

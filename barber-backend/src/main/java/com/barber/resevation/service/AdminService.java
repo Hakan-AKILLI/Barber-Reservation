@@ -1,6 +1,7 @@
 package com.barber.resevation.service;
 
 import com.barber.resevation.dto.AdminSecurityUpdateRequest;
+import com.barber.resevation.dto.BlacklistResponse;
 import com.barber.resevation.entity.Admin;
 import com.barber.resevation.entity.Blacklist;
 import com.barber.resevation.entity.Shop;
@@ -15,6 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -56,8 +59,16 @@ public class AdminService {
 
     @Transactional
     public void banCustomer(Long shopId, String phone, String reason) {
+        String normalizedPhone = (phone == null) ? "" : phone.trim();
+        if (normalizedPhone.isEmpty()) {
+            throw new IllegalArgumentException("Telefon numarası boş olamaz.");
+        }
+        if (!normalizedPhone.matches("^(05|5)[0-9]{9}$")) {
+            throw new IllegalArgumentException("Geçerli bir Türkiye cep telefonu giriniz (Örn: 05xxxxxxxxx).");
+        }
+
         // 1. Zaten banlı mı diye kontrol et
-        if (blacklistRepository.existsByShopIdAndCustomerPhone(shopId, phone)) {
+        if (blacklistRepository.existsByShopIdAndCustomerPhone(shopId, normalizedPhone)) {
             throw new IllegalArgumentException("Bu numara zaten kara listede.");
         }
 
@@ -65,14 +76,36 @@ public class AdminService {
         Shop shop = shopRepository.findById(shopId)
                 .orElseThrow(() -> new ResourceNotFoundException("Dükkan bulunamadı!"));
 
+        String normalizedReason = (reason == null || reason.isBlank())
+                ? "Randevuya gelmedi"
+                : reason.trim();
+
         // 3. Kara liste kaydını oluştur ve kaydet
         Blacklist blacklist = Blacklist.builder()
                 .shop(shop)
-                .customerPhone(phone)
-                .reason(reason)
-                .bannedAt(LocalDateTime.now())
+                .customerPhone(normalizedPhone)
+                .reason(normalizedReason)
+                .bannedAt(LocalDateTime.now(ZoneId.of("Europe/Istanbul")))
                 .build();
 
         blacklistRepository.save(blacklist);
+    }
+    @Transactional(readOnly = true)
+    public List<BlacklistResponse> getBlacklist(Long shopId) {
+        return blacklistRepository.findByShopIdOrderByBannedAtDesc(shopId).stream()
+                .map(b -> BlacklistResponse.builder()
+                        .id(b.getId())
+                        .customerPhone(b.getCustomerPhone())
+                        .reason(b.getReason())
+                        .bannedAt(b.getBannedAt())
+                        .build())
+                .toList();
+    }
+
+    @Transactional
+    public void unbanCustomer(Long shopId, Long blacklistId) {
+        Blacklist entry = blacklistRepository.findByIdAndShopId(blacklistId, shopId)
+                .orElseThrow(() -> new ResourceNotFoundException("Kara liste kaydı bulunamadı."));
+        blacklistRepository.delete(entry);
     }
 }
