@@ -21,7 +21,10 @@ import java.time.LocalTime;
 
 @Entity
 @Table(name = "time_slots", uniqueConstraints = {
-        @UniqueConstraint(columnNames = {"slotDate", "startTime"}) // Aynı güne aynı saat iki kez açılamaz
+        @UniqueConstraint(
+                name = "uk_time_slot_shop_date_start",
+                columnNames = {"shop_id", "slot_date", "start_time"}
+        )
 })
 @Getter
 @Setter
@@ -35,20 +38,19 @@ public class TimeSlot {
     private Long id;
 
     @Column(nullable = false)
-    private LocalDate slotDate; // Örn: 2026-09-12
+    private LocalDate slotDate;
 
     @Column(nullable = false)
-    private LocalTime startTime; // Örn: 10:00
+    private LocalTime startTime;
 
     @Column(nullable = false)
-    private LocalTime endTime; // Örn: 10:45 veya 11:00
+    private LocalTime endTime;
 
     @Builder.Default
-    private boolean booked = false; // Biri randevu aldı mı?
+    private boolean booked = false;
 
     @Builder.Default
-    private boolean active = true; // Berber o saati iptal etti mi/kapattı mı?
-    // Bu kodu User, Appointment ve Service sınıflarının içine ekle
+    private boolean active = true;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "shop_id", nullable = false)
