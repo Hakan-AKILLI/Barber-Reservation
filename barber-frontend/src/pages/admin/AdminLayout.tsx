@@ -1,23 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
-import { getShopBySlug } from '../../services/api';
- 
-/* -------------------------------------------------------------------------- */
-/*  Sabitler                                                                  */
-/* -------------------------------------------------------------------------- */
- 
-/**
- * Sidebar genişliği. Değiştirmek için sadece bu sınıfı güncelleyin:
- * w-72 (288px) · w-80 (320px) · w-96 (384px) · w-[420px] (özel değer)
- */
+import { getCurrentAdmin, type AdminProfile } from '../../services/api';
+
 const SIDEBAR_WIDTH = 'w-96';
- 
+
 interface NavItem {
   label: string;
-  /** /:slug/admin sonrasındaki yol. Ana sayfa için boş bırakılır. */
   path: string;
 }
- 
+
 const NAV_ITEMS: NavItem[] = [
   { label: 'Ana Sayfa', path: '' },
   { label: 'Takvim', path: 'calendar' },
@@ -25,40 +16,67 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Kara Liste', path: 'blacklist' },
   { label: 'Ayarlar', path: 'settings' },
 ];
- 
-/* -------------------------------------------------------------------------- */
-/*  Bileşen                                                                   */
-/* -------------------------------------------------------------------------- */
- 
+
+export interface AdminOutletContext {
+  adminProfile: AdminProfile;
+}
+
 export default function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { slug } = useParams<{ slug: string }>();
- 
-  // Backend'den dükkan adını dinamik olarak çekmek için
-  const [shopName, setShopName] = useState<string>('YÜKLENİYOR...');
- 
+
+  const [adminProfile, setAdminProfile] = useState<AdminProfile | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+
   useEffect(() => {
-    if (!slug) return;
- 
+    const token = localStorage.getItem('adminToken');
+    if (!token) {
+      navigate(slug ? `/${slug}` : '/', { replace: true });
+      return;
+    }
+
     let isMounted = true;
- 
-    const fetchShopName = async () => {
+
+    const verifyAdmin = async () => {
       try {
-        const shop = await getShopBySlug(slug);
-        if (isMounted) setShopName(shop.name);
+        const profile = await getCurrentAdmin();
+        if (!isMounted) return;
+
+        if (slug && profile.shopSlug !== slug) {
+          navigate(`/${profile.shopSlug}/admin`, { replace: true });
+          return;
+        }
+
+        setAdminProfile(profile);
       } catch {
-        if (isMounted) setShopName('BERBER ADI'); // Hata durumunda varsayılan
+        localStorage.removeItem('adminToken');
+        if (isMounted) {
+          navigate(slug ? `/${slug}` : '/', { replace: true });
+        }
+      } finally {
+        if (isMounted) setCheckingAuth(false);
       }
     };
- 
-    fetchShopName();
- 
+
+    verifyAdmin();
+
     return () => {
       isMounted = false;
     };
-  }, [slug]);
- 
+  }, [slug, navigate]);
+
+  if (checkingAuth || !adminProfile) {
+    return (
+      <div className="min-h-screen bg-[#F6F5EFFF] flex items-center justify-center">
+        <p className="text-xl font-black uppercase tracking-widest animate-pulse text-[#1A1A1A]">
+          YETKİ DOĞRULANIYOR...
+        </p>
+      </div>
+    );
+  }
+
+  const shopName = adminProfile.shopName;
   const basePath = `/${slug}/admin`;
  
   const getFullPath = (item: NavItem) => (item.path ? `${basePath}/${item.path}` : basePath);
@@ -120,7 +138,7 @@ export default function AdminLayout() {
  
       {/* SAĞ DİNAMİK İÇERİK ALANI */}
       <main className="flex-1 min-w-0 p-12 overflow-y-auto">
-        <Outlet /> {/* Alt sayfalar buraya yüklenecek */}
+        <Outlet context={{ adminProfile } satisfies AdminOutletContext} />
       </main>
     </div>
   );
