@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // Spring Boot uygulamamızın base URL'i
 export const api = axios.create({
-  baseURL: 'http://localhost:8080/api/v1',
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -18,6 +18,28 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && !error.config?.url?.includes('/auth/login')) {
+      localStorage.removeItem('adminToken');
+    }
+    return Promise.reject(error);
+  }
+);
+
+export const extractApiErrorMessage = (error: unknown, fallback: string): string => {
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const data = (error as { response?: { data?: unknown } }).response?.data;
+    if (typeof data === 'string' && data.trim()) return data;
+    if (typeof data === 'object' && data !== null && 'message' in data) {
+      const msg = (data as { message?: unknown }).message;
+      if (typeof msg === 'string' && msg.trim()) return msg;
+    }
+  }
+  if (error instanceof Error && error.message) return error.message;
+  return fallback;
+};
 
 // --- MÜŞTERİ METODLARI ---
 
@@ -66,7 +88,7 @@ export interface Appointment {
   customerName: string;
   customerPhone: string;
   serviceType: string;
-  status: 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
+  status: 'CONFIRMED' | 'CANCELLED';
   cancellationCode?: string;
   timeSlot: {
     id: number;
@@ -186,4 +208,62 @@ export const banCustomer = async (shopId: number, phone: string, reason: string 
     params: { shopId, phone, reason }
   });
   return response.data;
+};
+
+// --- ADMIN PROFİL (/me) ---
+export interface AdminProfile {
+  id: number;
+  username: string;
+  shopId: number;
+  shopName: string;
+  shopSlug: string;
+}
+
+export const getCurrentAdmin = async (): Promise<AdminProfile> => {
+  const response = await api.get('/auth/me');
+  return response.data;
+};
+
+// --- ADMIN TAKVİM & SLOT SORGULARI ---
+export const getAdminAppointmentsByRange = async (
+  shopId: number,
+  startDate: string,
+  endDate: string
+): Promise<Appointment[]> => {
+  const response = await api.get('/admin/appointments/range', {
+    params: { shopId, startDate, endDate },
+  });
+  return response.data;
+};
+
+export const getAdminSlots = async (
+  shopId: number,
+  startDate: string,
+  endDate?: string
+) => {
+  const response = await api.get('/admin/slots', {
+    params: endDate ? { shopId, startDate, endDate } : { shopId, startDate },
+  });
+  return response.data;
+};
+
+// --- KARA LİSTE (LİSTELEME + ENGEL KALDIRMA) ---
+export interface BlacklistEntry {
+  id: number;
+  customerPhone: string;
+  reason: string;
+  bannedAt: string;
+}
+
+export const getBlacklist = async (shopId: number): Promise<BlacklistEntry[]> => {
+  const response = await api.get('/admin/blacklist', {
+    params: { shopId },
+  });
+  return response.data;
+};
+
+export const unbanCustomer = async (shopId: number, blacklistId: number) => {
+  await api.delete(`/admin/blacklist/${blacklistId}`, {
+    params: { shopId },
+  });
 };

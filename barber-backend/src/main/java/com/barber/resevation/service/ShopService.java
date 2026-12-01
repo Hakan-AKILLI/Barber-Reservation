@@ -2,6 +2,7 @@ package com.barber.resevation.service;
 
 
 import com.barber.resevation.entity.Shop;
+import com.barber.resevation.exception.ResourceNotFoundException;
 import com.barber.resevation.repository.ShopRepository;
 import org.springframework.stereotype.Service;
 import com.barber.resevation.dto.ShopUpdateRequest;
@@ -19,12 +20,12 @@ public class ShopService {
 
     public Shop getShopBySlug(String slug) {
         return shopRepository.findBySlug(slug)
-                .orElseThrow(() -> new RuntimeException("Dükkan bulunamadı!"));
+                .orElseThrow(() -> new ResourceNotFoundException("Dükkan bulunamadı!"));
     }
     @Transactional
     public Shop updateShopDetails(Long shopId, ShopUpdateRequest request) {
         Shop shop = shopRepository.findById(shopId)
-                .orElseThrow(() -> new RuntimeException("Dükkan bulunamadı!"));
+                .orElseThrow(() -> new ResourceNotFoundException("Dükkan bulunamadı!"));
 
         shop.setName(request.getName());
         shop.setPhone(request.getPhone());
@@ -36,7 +37,7 @@ public class ShopService {
     @Transactional
     public Shop updateShopStatus(Long shopId, boolean isActive) {
         Shop shop = shopRepository.findById(shopId)
-                .orElseThrow(() -> new RuntimeException("Dükkan bulunamadı!"));
+                .orElseThrow(() -> new ResourceNotFoundException("Dükkan bulunamadı!"));
 
         shop.setActive(isActive);
         return shopRepository.save(shop);

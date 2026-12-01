@@ -7,6 +7,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 @Slf4j
 @Service
@@ -15,13 +16,11 @@ public class TimeSlotCleanupTask {
 
     private final TimeSlotRepository timeSlotRepository;
 
-    // "Saniye Dakika Saat Gün Ay HaftanınGünü" formatı
-    // 0 0 3 * * ? -> Her gün gece saat 03:00'te çalışır
-    @Scheduled(cron = "0 0 3 * * ?")
+    @Scheduled(cron = "0 0 3 * * ?", zone = "Europe/Istanbul")
     public void cleanUpPastUnbookedSlots() {
         log.info("Geçmiş tarihli boş randevu slotlarını temizleme işlemi başlatıldı...");
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(ZoneId.of("Europe/Istanbul"));
         int deletedCount = timeSlotRepository.deletePastUnbookedSlots(today);
 
         log.info("Temizleme tamamlandı. Toplam silinen geçmiş boş slot sayısı: {}", deletedCount);

@@ -41,4 +41,12 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     List<Appointment> findAppointmentsInTimeRangeFor30Mins(@Param("today") LocalDate today,
                                                            @Param("start") LocalTime start,
                                                            @Param("end") LocalTime end);
+
+    @Query("SELECT a FROM Appointment a WHERE a.shop.id = :shopId AND a.timeSlot.slotDate BETWEEN :startDate AND :endDate ORDER BY a.timeSlot.slotDate ASC, a.timeSlot.startTime ASC")
+    List<Appointment> findAppointmentsByShopAndDateRange(
+            @Param("shopId") Long shopId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
+
 }

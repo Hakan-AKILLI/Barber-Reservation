@@ -5,9 +5,11 @@ import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -49,21 +51,18 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write("{\"status\":401,\"error\":\"Unauthorized\",\"message\":\"Oturum açmanız gerekiyor veya oturum süreniz doldu.\"}");
+                        })
+                )
                 .authorizeHttpRequests(auth -> auth
-                        // 1. Auth ve Randevu alma işlemleri herkese açık
                         .requestMatchers("/api/v1/auth/login", "/api/v1/slots/available", "/api/v1/appointments/**").permitAll()
-
-                        // 2. Swagger herkese açık
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-
-                        // 3. Dükkan verisini OKUMA (GET) herkese açık (Müşteriler dükkan adını görebilsin diye)
-                        // import org.springframework.http.HttpMethod; eklemeyi unutma!
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/shops/**").permitAll()
-
-                        // 4. Admins endpoint'leri (s takısı eklendi) ve Shops endpoint'lerine VERİ YAZMA (PUT, PATCH) korumaya alındı
-                        .requestMatchers("/api/v1/admins/**", "/api/v1/shops/**").authenticated()
-
-                        // 5. Geriye kalan her şey güvenlik ağı olarak korumaya alınır
+                        .requestMatchers(HttpMethod.GET, "/api/v1/shops/**").permitAll()
+                        .requestMatchers("/api/v1/admin/**", "/api/v1/shops/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

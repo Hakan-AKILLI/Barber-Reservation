@@ -1,7 +1,9 @@
 package com.barber.resevation.repository;
 
 import com.barber.resevation.entity.TimeSlot;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -10,14 +12,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
 
-    // GÜNCELLENDİ: Müşterinin göreceği liste: SEÇİLEN DÜKKANIN o günün boş ve aktif olan saatleri
+
     List<TimeSlot> findByShopIdAndSlotDateAndActiveTrueAndBookedFalseOrderByStartTimeAsc(Long shopId, LocalDate slotDate);
 
     // --- SİSTEM GENELİ OTOMATİK TEMİZLEYİCİ (CRON) ---
-    // Bu metot tüm dükkanlardaki geçmiş tarihi geçmiş boş saatleri aynı anda temizlemek için global bırakıldı.
     @Modifying
     @Transactional
     @Query("DELETE FROM TimeSlot t WHERE t.slotDate < :today AND (t.booked = false OR t.booked IS NULL) AND NOT EXISTS (SELECT a FROM Appointment a WHERE a.timeSlot = t)")
@@ -37,4 +39,12 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
             @Param("date") LocalDate date,
             @Param("startTime") LocalTime startTime,
             @Param("endTime") LocalTime endTime);
+
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM TimeSlot t JOIN FETCH t.shop WHERE t.id = :id")
+    Optional<TimeSlot> findByIdForUpdate(@Param("id") Long id);
+
+    List<TimeSlot> findByShopIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
+            Long shopId, LocalDate startDate, LocalDate endDate);
 }

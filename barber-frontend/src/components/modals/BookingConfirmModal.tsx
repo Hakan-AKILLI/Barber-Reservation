@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { bookAppointment } from '../../services/api';
+import { bookAppointment, extractApiErrorMessage } from '../../services/api';
 import type { TimeSlot } from '../../types';
 
 interface Props {
@@ -41,20 +41,23 @@ export default function BookingConfirmModal({ isOpen, onClose, selectedSlot, onS
     }
 
     setIsBooking(true);
-    try {
-      const result = await bookAppointment({
-        timeSlotId: selectedSlot.id, 
-        customerName: trimmedName, 
-        customerPhone: trimmedPhone, 
-        serviceType: trimmedService
-      });
-      setPnrCode(result.cancellationCode || result.pnrCode || "KOD-ALINAMADI");
-    } catch (error) {
-      console.error("Randevu oluşturulurken hata:", error);
-      setErrorMessage("Randevu oluşturulamadı. Lütfen tekrar deneyin.");
-    } finally {
-      setIsBooking(false);
-    }
+  setIsBooking(true);
+  try {
+    const result = await bookAppointment({
+      timeSlotId: selectedSlot.id,
+      customerName: trimmedName,
+      customerPhone: phoneDigits,
+      serviceType: trimmedService,
+    });
+    setPnrCode(result.cancellationCode || result.pnrCode || 'KOD-ALINAMADI');
+  } catch (error) {
+    console.error('Randevu oluşturulurken hata:', error);
+    setErrorMessage(
+      extractApiErrorMessage(error, 'Randevu oluşturulamadı. Lütfen tekrar deneyin.')
+    );
+  } finally {
+    setIsBooking(false);
+  }
   };
 
   const handleCopy = async () => {

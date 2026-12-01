@@ -3,6 +3,8 @@ package com.barber.resevation.service;
 import com.barber.resevation.dto.CreateTimeSlotRequest;
 import com.barber.resevation.entity.Shop;
 import com.barber.resevation.entity.TimeSlot;
+import com.barber.resevation.exception.ForbiddenOperationException;
+import com.barber.resevation.exception.ResourceNotFoundException;
 import com.barber.resevation.repository.ShopRepository;
 import com.barber.resevation.repository.TimeSlotRepository;
 import lombok.RequiredArgsConstructor;
@@ -10,35 +12,48 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class TimeSlotService {
 
+    private static final ZoneId SHOP_ZONE = ZoneId.of("Europe/Istanbul");
+
     private final TimeSlotRepository timeSlotRepository;
     private final ShopRepository shopRepository;
 
     @Transactional(readOnly = true)
     public List<TimeSlot> getAvailableSlots(Long shopId, LocalDate date) {
-        // 1. Önce dükkanın durumunu kontrol et
         Shop shop = shopRepository.findById(shopId)
-                .orElseThrow(() -> new RuntimeException("Dükkan bulunamadı!"));
+                .orElseThrow(() -> new ResourceNotFoundException("Dükkan bulunamadı!"));
 
-        // 2. Eğer dükkan kapalıysa (isActive = false) müşteriye HİÇ slot döndürme
         if (!shop.isActive()) {
-            return java.util.Collections.emptyList();
+            return Collections.emptyList();
         }
 
-        // 3. Dükkan açıksa mevcut sorguyla boş slotları getir
         return timeSlotRepository.findByShopIdAndSlotDateAndActiveTrueAndBookedFalseOrderByStartTimeAsc(shopId, date);
     }
 
-// Berberin tekil slot açması
+    @Transactional(readOnly = true)
+    public List<TimeSlot> getSlotsForAdmin(Long shopId, LocalDate startDate, LocalDate endDate) {
+        return timeSlotRepository.findByShopIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(shopId, startDate, endDate);
+    }
+
     @Transactional
     public TimeSlot createSlot(Long shopId, CreateTimeSlotRequest request) {
+        if (!request.getEndTime().isAfter(request.getStartTime())) {
+            throw new IllegalArgumentException("Bitiş saati, başlangıç saatinden sonra olmalıdır.");
+        }
+
+        if (LocalDateTime.of(request.getSlotDate(), request.getStartTime()).isBefore(LocalDateTime.now(SHOP_ZONE))) {
+            throw new IllegalArgumentException("Geçmiş tarih veya saate slot oluşturulamaz.");
+        }
 
         boolean isOverlapping = timeSlotRepository.existsOverlappingSlot(
                 shopId,
@@ -51,11 +66,9 @@ public class TimeSlotService {
             throw new IllegalArgumentException("Bu saat aralığında önceden oluşturulmuş veya çakışan bir slot bulunuyor. Lütfen önce mevcut slotları temizleyin.");
         }
 
-
         Shop shop = shopRepository.findById(shopId)
-                .orElseThrow(() -> new RuntimeException("Dükkan bulunamadı!"));
+                .orElseThrow(() -> new ResourceNotFoundException("Dükkan bulunamadı!"));
 
-        // 3. Slotu oluştur ve dükkanı içine ekle
         TimeSlot slot = TimeSlot.builder()
                 .shop(shop)
                 .slotDate(request.getSlotDate())
@@ -68,70 +81,70 @@ public class TimeSlotService {
         return timeSlotRepository.save(slot);
     }
 
-    // Berber için kolaylık: Belirli saat aralığında periyodik (örneğin 45 dk'da bir) slot üretir
     @Transactional
     public List<TimeSlot> generateSlots(Long shopId, LocalDate date, LocalTime start, LocalTime end, int duration) {
+        if (duration <= 0) {
+            throw new IllegalArgumentException("Slot süresi 0'dan büyük olmalıdır.");
+        }
+        if (!end.isAfter(start)) {
+            throw new IllegalArgumentException("Bitiş saati, başlangıç saatinden sonra olmalıdır.");
+        }
+        if (LocalDateTime.of(date, start).isBefore(LocalDateTime.now(SHOP_ZONE))) {
+            throw new IllegalArgumentException("Geçmiş tarih veya saate slot oluşturulamaz.");
+        }
 
-        // 1. FAIL-FAST: İşleme başlamadan önce çakışma kontrolü yapıyoruz.
-        // Çakışma varsa döngüye ve DB sorgusuna hiç girmeden anında metodu kesiyoruz.
         boolean isOverlapping = timeSlotRepository.existsOverlappingSlot(shopId, date, start, end);
         if (isOverlapping) {
             throw new IllegalArgumentException("Bu saat aralığında önceden oluşturulmuş veya çakışan bir slot bulunuyor. Lütfen önce mevcut slotları temizleyin.");
         }
 
-        // 2. Dükkanı bul (Kontrolden geçtikten sonra DB'ye gidiyoruz)
         Shop shop = shopRepository.findById(shopId)
-                .orElseThrow(() -> new RuntimeException("Dükkan bulunamadı!"));
+                .orElseThrow(() -> new ResourceNotFoundException("Dükkan bulunamadı!"));
 
-        // 3. Güvenli bölge: Artık slotları üretip kaydedebiliriz
         List<TimeSlot> slots = new ArrayList<>();
-        LocalTime currentTime = start;
+        LocalDateTime current = LocalDateTime.of(date, start);
+        LocalDateTime endDateTime = LocalDateTime.of(date, end);
 
-        while (currentTime.isBefore(end)) {
+        while (!current.plusMinutes(duration).isAfter(endDateTime)) {
+            LocalDateTime slotEnd = current.plusMinutes(duration);
+
             TimeSlot slot = new TimeSlot();
             slot.setShop(shop);
             slot.setSlotDate(date);
-            slot.setStartTime(currentTime);
-            slot.setEndTime(currentTime.plusMinutes(duration));
+            slot.setStartTime(current.toLocalTime());
+            slot.setEndTime(slotEnd.toLocalTime());
             slot.setActive(true);
             slot.setBooked(false);
 
             slots.add(slot);
-            currentTime = currentTime.plusMinutes(duration);
+            current = slotEnd;
+        }
+
+        if (slots.isEmpty()) {
+            throw new IllegalArgumentException("Belirtilen saat aralığı seçilen slot süresi için yeterli değil.");
         }
 
         return timeSlotRepository.saveAll(slots);
     }
 
-    // Berberin boş slot silmesi
     @Transactional
     public void deleteSlot(Long slotId, Long shopId) {
-        // 1. Slotun var olup olmadığını buluyoruz
         TimeSlot slot = timeSlotRepository.findById(slotId)
-                .orElseThrow(() -> new RuntimeException("Slot bulunamadı!"));
+                .orElseThrow(() -> new ResourceNotFoundException("Slot bulunamadı!"));
 
-        // 2. Güvenlik Kontrolü: Slot gerçekten bu dükkana mı ait?
-        if (!slot.getShop()
-                .getId()
-                .equals(shopId)) {
-            throw new RuntimeException("Bu slot belirtilen dükkana ait değil!");
+        if (!slot.getShop().getId().equals(shopId)) {
+            throw new ForbiddenOperationException("Bu slot belirtilen dükkana ait değil!");
         }
 
-        // 3. Randevu Kontrolü: Dolu slotların silinmesini engelliyoruz
-        if (Boolean.TRUE.equals(slot.isBooked())) {
-            throw new RuntimeException("Dolu olan bir slot silinemez! Önce randevuyu iptal etmelisiniz.");
+        if (slot.isBooked()) {
+            throw new IllegalStateException("Dolu olan bir slot silinemez! Önce randevuyu iptal etmelisiniz.");
         }
 
-        // 4. Slotu veritabanından siliyoruz
         timeSlotRepository.delete(slot);
     }
 
-    // Günü kapatmak için o günkü randevusuz (boş) slotları silen metot
     @Transactional
     public void deleteEmptySlotsByDate(Long shopId, LocalDate date) {
-        // Java tarafında listeyi çekip "for" döngüsüyle dönmek yerine,
-        // işlemi doğrudan veritabanına devrederek tek satırda çözüyoruz.
-        int deletedCount = timeSlotRepository.deleteUnbookedSlotsByShopAndDate(shopId, date);
-        System.out.println(date + " tarihi için " + deletedCount + " adet boş slot silindi ve gün kapatıldı.");
+        timeSlotRepository.deleteUnbookedSlotsByShopAndDate(shopId, date);
     }
 }

@@ -1,6 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type SyntheticEvent } from 'react';
 import { useParams } from 'react-router-dom';
-import { getShopBySlug, createSingleSlot, generateMultipleSlots } from '../../services/api';
+import {
+  getShopBySlug,
+  createSingleSlot,
+  generateMultipleSlots,
+  extractApiErrorMessage,
+} from '../../services/api';
 
 export default function WorkingHours() {
   const { slug } = useParams<{ slug: string }>();
@@ -49,61 +54,94 @@ export default function WorkingHours() {
     setModalConfig(prev => ({ ...prev, isOpen: false }));
   };
 
-  const handleSingleSubmit = async (e: React.FormEvent) => {
+  const handleSingleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!shopId) return;
+
+    if (singleEnd <= singleStart) {
+      setModalConfig({
+        isOpen: true,
+        type: 'error',
+        title: 'GEÇERSİZ SAAT',
+        message: 'Bitiş saati başlangıç saatinden sonra olmalıdır.',
+      });
+      return;
+    }
+
     setIsSingleLoading(true);
     try {
       await createSingleSlot(shopId, {
         slotDate: singleDate,
         startTime: `${singleStart}:00`,
-        endTime: `${singleEnd}:00`
+        endTime: `${singleEnd}:00`,
       });
       setModalConfig({
         isOpen: true,
         type: 'success',
         title: 'İŞLEM BAŞARILI',
-        message: 'Tekli slot başarıyla oluşturuldu!'
+        message: 'Tekli slot başarıyla oluşturuldu!',
       });
       setSingleStart('');
       setSingleEnd('');
-    } catch {
+    } catch (error) {
       setModalConfig({
         isOpen: true,
         type: 'error',
         title: 'İŞLEM BAŞARISIZ',
-        message: 'Slot oluşturulurken bir hata oluştu.'
+        message: extractApiErrorMessage(error, 'Slot oluşturulurken bir hata oluştu.'),
       });
     } finally {
       setIsSingleLoading(false);
     }
   };
 
-  const handleMultiSubmit = async (e: React.FormEvent) => {
+  const handleMultiSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!shopId) return;
+
+    if (multiEnd <= multiStart) {
+      setModalConfig({
+        isOpen: true,
+        type: 'error',
+        title: 'GEÇERSİZ SAAT',
+        message: 'Bitiş saati başlangıç saatinden sonra olmalıdır.',
+      });
+      return;
+    }
+
+    const durationNum = Number(multiDuration);
+    if (!durationNum || durationNum <= 0) {
+      setModalConfig({
+        isOpen: true,
+        type: 'error',
+        title: 'GEÇERSİZ SÜRE',
+        message: "Slot süresi 0'dan büyük bir sayı olmalıdır.",
+      });
+      return;
+    }
+
     setIsMultiLoading(true);
     try {
       await generateMultipleSlots(shopId, {
         date: multiDate,
         start: `${multiStart}:00`,
         end: `${multiEnd}:00`,
-        duration: Number(multiDuration)
+        duration: durationNum,
       });
       setModalConfig({
         isOpen: true,
         type: 'success',
         title: 'İŞLEM BAŞARILI',
-        message: 'Çoklu slotlar başarıyla oluşturuldu!'
+        message: 'Çoklu slotlar başarıyla oluşturuldu!',
       });
       setMultiStart('');
       setMultiEnd('');
-    } catch {
+    } catch (error) {
       setModalConfig({
         isOpen: true,
         type: 'error',
         title: 'İŞLEM BAŞARISIZ',
-        message: 'Çoklu slotlar oluşturulurken bir hata oluştu.'
+        message: extractApiErrorMessage(error, 'Çoklu slotlar oluşturulurken bir hata oluştu.'),
       });
     } finally {
       setIsMultiLoading(false);

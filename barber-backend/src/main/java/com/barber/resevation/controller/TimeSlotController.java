@@ -17,7 +17,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/slots")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*") // Frontend baglantisi icin
 public class TimeSlotController {
 
     private final TimeSlotService timeSlotService;

@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -14,90 +15,89 @@ import org.springframework.web.client.RestTemplate;
 @Service
 public class WhatsAppNotificationService {
 
-    @Value("${twilio.account.sid}")
+    @Value("${twilio.account.sid:}")
     private String accountSid;
 
-    @Value("${twilio.auth.token}")
+    @Value("${twilio.auth.token:}")
     private String authToken;
 
-    @Value("${twilio.whatsapp.from}")
+    @Value("${twilio.whatsapp.from:}")
     private String fromNumber;
 
-    @Value("${twilio.content.sid}")
+    @Value("${twilio.content.sid:}")
     private String contentSid;
 
+    private final RestTemplate restTemplate = new RestTemplate();
+
+    @Async
     public void sendAppointmentConfirmation(String toPhoneNumber) {
+        sendTemplateMessage(toPhoneNumber, "Onay");
+    }
+
+    @Async
+    public void sendAppointmentCancellation(String toPhoneNumber) {
+        sendTemplateMessage(toPhoneNumber, "İptal");
+    }
+
+    @Async
+    public void sendReminderMessage(String toPhoneNumber, String messageBody) {
+        if (!isConfigured()) {
+            log.info("Twilio yapılandırılmadığı için hatırlatma mesajı atlandı -> {}: {}", toPhoneNumber, messageBody);
+            return;
+        }
+
+        MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+        body.add("From", fromNumber);
+        body.add("To", "whatsapp:" + formatPhoneNumber(toPhoneNumber));
+        body.add("Body", messageBody);
+
+        postToTwilio(body, "Hatırlatma");
+    }
+
+    private void sendTemplateMessage(String toPhoneNumber, String label) {
+        if (!isConfigured()) {
+            log.info("Twilio yapılandırılmadığı için {} WhatsApp mesajı atlandı -> {}", label, toPhoneNumber);
+            return;
+        }
+
+        MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+        body.add("From", fromNumber);
+        body.add("To", "whatsapp:" + formatPhoneNumber(toPhoneNumber));
+        body.add("ContentSid", contentSid);
+
+        postToTwilio(body, label);
+    }
+
+    private void postToTwilio(MultiValueMap<String, String> body, String label) {
         String url = "https://api.twilio.com/2010-04-01/Accounts/" + accountSid + "/Messages.json";
-        RestTemplate restTemplate = new RestTemplate();
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
         headers.setBasicAuth(accountSid, authToken);
 
-        // --- TELEFON NUMARASI FORMATLAMA ---
-        String formattedNumber = toPhoneNumber.trim();
-        // Eğer numara 0 ile başlıyorsa (Örn: 0538...), 0'ı at ve +90 ekle
-        if (formattedNumber.startsWith("0")) {
-            formattedNumber = "+90" + formattedNumber.substring(1);
-        }
-        // Eğer başında + yoksa (Örn: 90538... veya 538...), + ekle
-        else if (!formattedNumber.startsWith("+")) {
-            // Eğer 90 ile başlamıyorsa 90 ekleyelim, başlıyorsa sadece + koyalım
-            if (!formattedNumber.startsWith("90")) {
-                formattedNumber = "+90" + formattedNumber;
-            } else {
-                formattedNumber = "+" + formattedNumber;
-            }
-        }
-
-        MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
-        body.add("From", fromNumber);
-        // Artık temizlenmiş ve formatlanmış numarayı yolluyoruz
-        body.add("To", "whatsapp:" + formattedNumber);
-        body.add("ContentSid", contentSid);
-
-        HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(body, headers);
-
         try {
-            String response = restTemplate.postForObject(url, request, String.class);
-            log.info("WhatsApp mesajı başarıyla gönderildi: {}", response);
+            String response = restTemplate.postForObject(url, new HttpEntity<>(body, headers), String.class);
+            log.info("{} WhatsApp mesajı gönderildi: {}", label, response);
         } catch (Exception e) {
-            log.error("WhatsApp mesajı gönderilirken hata oluştu: {}", e.getMessage());
+            log.error("{} WhatsApp mesajı gönderilirken hata oluştu: {}", label, e.getMessage());
         }
     }
 
-    public void sendAppointmentCancellation(String toPhoneNumber) {
-        String url = "https://api.twilio.com/2010-04-01/Accounts/" + accountSid + "/Messages.json";
-        RestTemplate restTemplate = new RestTemplate();
+    private boolean isConfigured() {
+        return accountSid != null && !accountSid.isBlank()
+                && authToken != null && !authToken.isBlank()
+                && fromNumber != null && !fromNumber.isBlank();
+    }
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-        headers.setBasicAuth(accountSid, authToken);
-
-        // --- TELEFON NUMARASI FORMATLAMA ---
-        String formattedNumber = toPhoneNumber.trim();
-        if (formattedNumber.startsWith("0")) {
-            formattedNumber = "+90" + formattedNumber.substring(1);
-        } else if (!formattedNumber.startsWith("+")) {
-            if (!formattedNumber.startsWith("90")) {
-                formattedNumber = "+90" + formattedNumber;
-            } else {
-                formattedNumber = "+" + formattedNumber;
-            }
+    private String formatPhoneNumber(String toPhoneNumber) {
+        String formatted = toPhoneNumber.trim()
+                .replaceAll("\\s+", "");
+        if (formatted.startsWith("0")) {
+            return "+90" + formatted.substring(1);
         }
-
-        MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
-        body.add("From", fromNumber);
-        body.add("To", "whatsapp:" + formattedNumber);
-        body.add("ContentSid", contentSid);
-
-        HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(body, headers);
-
-        try {
-            String response = restTemplate.postForObject(url, request, String.class);
-            log.info("İptal WhatsApp mesajı başarıyla gönderildi: {}", response);
-        } catch (Exception e) {
-            log.error("İptal WhatsApp mesajı gönderilirken bilinmeyen hata: {}", e.getMessage());
+        if (!formatted.startsWith("+")) {
+            return formatted.startsWith("90") ? "+" + formatted : "+90" + formatted;
         }
+        return formatted;
     }
 }
