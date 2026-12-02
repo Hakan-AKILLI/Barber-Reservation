@@ -8,6 +8,7 @@ import {
   type BlacklistEntry,
 } from '../../services/api';
 import type { AdminOutletContext } from './AdminLayout';
+import { normalizeTurkishPhone } from '../../utils/phone';
 
 export default function BlacklistPage() {
   const { adminProfile } = useOutletContext<AdminOutletContext>();
@@ -53,16 +54,22 @@ export default function BlacklistPage() {
 
   const handleBanSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const cleanedPhone = phone.trim();
-    if (!cleanedPhone) return;
+    const normalizedPhone = normalizeTurkishPhone(phone);
+    if (!normalizedPhone) {
+      setFeedback({
+        type: 'error',
+        message: 'Geçerli bir Türkiye cep telefonu giriniz (Örn: 05XXXXXXXXX).',
+      });
+      return;
+    }
 
     setSubmitting(true);
     setFeedback(null);
     try {
-      await banCustomer(shopId, cleanedPhone, reason.trim() || 'Randevuya gelmedi');
+      await banCustomer(shopId, normalizedPhone, reason.trim() || 'Randevuya gelmedi');
       setPhone('');
       setReason('');
-      setFeedback({ type: 'success', message: `${cleanedPhone} kara listeye eklendi.` });
+      setFeedback({ type: 'success', message: `${normalizedPhone} kara listeye eklendi.` });
       setRefreshCount((prev) => prev + 1);
     } catch (error) {
       setFeedback({

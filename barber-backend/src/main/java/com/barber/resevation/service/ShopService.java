@@ -1,11 +1,12 @@
 package com.barber.resevation.service;
 
 
+import com.barber.resevation.dto.ShopResponse;
+import com.barber.resevation.dto.ShopUpdateRequest;
 import com.barber.resevation.entity.Shop;
 import com.barber.resevation.exception.ResourceNotFoundException;
 import com.barber.resevation.repository.ShopRepository;
 import org.springframework.stereotype.Service;
-import com.barber.resevation.dto.ShopUpdateRequest;
 import org.springframework.transaction.annotation.Transactional;
 
 
@@ -18,9 +19,11 @@ public class ShopService {
         this.shopRepository = shopRepository;
     }
 
-    public Shop getShopBySlug(String slug) {
-        return shopRepository.findBySlug(slug)
+    @Transactional(readOnly = true)
+    public ShopResponse getShopBySlug(String slug) {
+        Shop shop = shopRepository.findBySlug(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("Dükkan bulunamadı!"));
+        return ShopResponse.from(shop);
     }
     @Transactional
     public Shop updateShopDetails(Long shopId, ShopUpdateRequest request) {

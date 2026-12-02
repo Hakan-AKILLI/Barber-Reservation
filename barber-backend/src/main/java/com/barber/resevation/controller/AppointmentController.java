@@ -1,7 +1,7 @@
 package com.barber.resevation.controller;
 
 import com.barber.resevation.dto.AppointmentBookingRequest;
-import com.barber.resevation.entity.Appointment;
+import com.barber.resevation.dto.AppointmentResponse;
 import com.barber.resevation.service.AppointmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +22,7 @@ public class AppointmentController {
 
     // Randevu al: POST /api/v1/appointments
     @PostMapping
-    public ResponseEntity<Appointment> bookAppointment(@Valid @RequestBody AppointmentBookingRequest request) {
+    public ResponseEntity<AppointmentResponse> bookAppointment(@Valid @RequestBody AppointmentBookingRequest request) {
         return ResponseEntity.ok(appointmentService.bookAppointment(request));
     }
 

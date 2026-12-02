@@ -3,13 +3,14 @@ import { useParams, useNavigate, useOutletContext } from "react-router-dom";
 import {
   getAdminAppointments,
   getAdminAppointmentsByRange,
+  getAdminBarbers,
   getAdminSlots,
   createSingleSlot,
   closeDaySlots,
   extractApiErrorMessage,
   type Appointment,
 } from "../../services/api";
-import type { TimeSlot } from "../../types";
+import type { Barber, TimeSlot } from "../../types";
 import type { AdminOutletContext } from "./AdminLayout";
 
 export default function AdminCalendar() {
@@ -17,6 +18,11 @@ export default function AdminCalendar() {
   const navigate = useNavigate();
   const { adminProfile } = useOutletContext<AdminOutletContext>();
   const shopId = adminProfile.shopId;
+
+  const [barbers, setBarbers] = useState<Barber[]>([]);
+  const [selectedBarberFilter, setSelectedBarberFilter] = useState<
+    number | "ALL"
+  >("ALL");
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
@@ -32,6 +38,7 @@ export default function AdminCalendar() {
   const [selectedDaySlots, setSelectedDaySlots] = useState<TimeSlot[]>([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
+  const [quickBarberId, setQuickBarberId] = useState<string>("");
   const [quickStart, setQuickStart] = useState("");
   const [quickEnd, setQuickEnd] = useState("");
 
@@ -56,6 +63,32 @@ export default function AdminCalendar() {
   const firstDayOfWeek = new Date(year, month, 1).getDay();
   const startingOffset = firstDayOfWeek === 0 ? 6 : firstDayOfWeek - 1;
 
+  const barberIdParam =
+    selectedBarberFilter === "ALL" ? undefined : selectedBarberFilter;
+  const selectedBarberName =
+    selectedBarberFilter === "ALL"
+      ? null
+      : (barbers.find((b) => b.id === selectedBarberFilter)?.name ?? null);
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadBarbers = async () => {
+      try {
+        const list = await getAdminBarbers(shopId);
+        if (!isMounted) return;
+        setBarbers(list);
+        const firstActive = list.find((b) => b.active);
+        if (firstActive) setQuickBarberId(String(firstActive.id));
+      } catch (error) {
+        console.error("Çalışanlar çekilemedi:", error);
+      }
+    };
+    loadBarbers();
+    return () => {
+      isMounted = false;
+    };
+  }, [shopId]);
+
   useEffect(() => {
     let isMounted = true;
 
@@ -65,8 +98,13 @@ export default function AdminCalendar() {
         const endDateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(daysInMonth).padStart(2, "0")}`;
 
         const [appData, slotData] = await Promise.all([
-          getAdminAppointmentsByRange(shopId, startDateStr, endDateStr),
-          getAdminSlots(shopId, startDateStr, endDateStr),
+          getAdminAppointmentsByRange(
+            shopId,
+            startDateStr,
+            endDateStr,
+            barberIdParam,
+          ),
+          getAdminSlots(shopId, startDateStr, endDateStr, barberIdParam),
         ]);
 
         if (isMounted) {
@@ -81,11 +119,10 @@ export default function AdminCalendar() {
     };
 
     fetchMonthData();
-
     return () => {
       isMounted = false;
     };
-  }, [shopId, year, month, daysInMonth, refreshKey]);
+  }, [shopId, year, month, daysInMonth, barberIdParam, refreshKey]);
 
   const handlePrevMonth = () => {
     setLoading(true);
@@ -100,12 +137,15 @@ export default function AdminCalendar() {
   const handleDayClick = async (dayNumber: number) => {
     const formattedDate = `${year}-${String(month + 1).padStart(2, "0")}-${String(dayNumber).padStart(2, "0")}`;
     setSelectedDateStr(formattedDate);
+    if (selectedBarberFilter !== "ALL") {
+      setQuickBarberId(String(selectedBarberFilter));
+    }
     setIsDrawerOpen(true);
 
     try {
       const [appData, slotData] = await Promise.all([
-        getAdminAppointments(shopId, formattedDate),
-        getAdminSlots(shopId, formattedDate),
+        getAdminAppointments(shopId, formattedDate, barberIdParam),
+        getAdminSlots(shopId, formattedDate, undefined, barberIdParam),
       ]);
       setSelectedDayAppointments(appData);
       setSelectedDaySlots(slotData.filter((s: TimeSlot) => !s.booked));
@@ -122,11 +162,11 @@ export default function AdminCalendar() {
     if (!selectedDateStr) return;
     setIsClosingDay(true);
     try {
-      await closeDaySlots(shopId, selectedDateStr);
+      await closeDaySlots(shopId, selectedDateStr, barberIdParam);
 
       const [appData, slotData] = await Promise.all([
-        getAdminAppointments(shopId, selectedDateStr),
-        getAdminSlots(shopId, selectedDateStr),
+        getAdminAppointments(shopId, selectedDateStr, barberIdParam),
+        getAdminSlots(shopId, selectedDateStr, undefined, barberIdParam),
       ]);
       setSelectedDayAppointments(appData);
       setSelectedDaySlots(slotData.filter((s: TimeSlot) => !s.booked));
@@ -158,7 +198,7 @@ export default function AdminCalendar() {
 
   const handleQuickSlotSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!selectedDateStr || !quickStart || !quickEnd) return;
+    if (!selectedDateStr || !quickStart || !quickEnd || !quickBarberId) return;
 
     if (quickEnd <= quickStart) {
       setModalConfig({
@@ -171,7 +211,7 @@ export default function AdminCalendar() {
     }
 
     try {
-      await createSingleSlot(shopId, {
+      await createSingleSlot(shopId, Number(quickBarberId), {
         slotDate: selectedDateStr,
         startTime: `${quickStart}:00`,
         endTime: `${quickEnd}:00`,
@@ -180,8 +220,8 @@ export default function AdminCalendar() {
       setQuickEnd("");
 
       const [appData, slotData] = await Promise.all([
-        getAdminAppointments(shopId, selectedDateStr),
-        getAdminSlots(shopId, selectedDateStr),
+        getAdminAppointments(shopId, selectedDateStr, barberIdParam),
+        getAdminSlots(shopId, selectedDateStr, undefined, barberIdParam),
       ]);
       setSelectedDayAppointments(appData);
       setSelectedDaySlots(slotData.filter((s: TimeSlot) => !s.booked));
@@ -224,6 +264,41 @@ export default function AdminCalendar() {
             {monthName}
           </span>
         </div>
+
+        {/* ÇALIŞAN FİLTRESİ */}
+        {barbers.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => {
+                setLoading(true);
+                setSelectedBarberFilter("ALL");
+              }}
+              className={`px-3 py-1.5 text-xs font-black uppercase tracking-wider border-2 border-[#1A1A1A] cursor-pointer transition-colors ${
+                selectedBarberFilter === "ALL"
+                  ? "bg-[#1A1A1A] text-white"
+                  : "bg-white text-[#1A1A1A] hover:bg-gray-100"
+              }`}
+            >
+              Tümü
+            </button>
+            {barbers.map((barber) => (
+              <button
+                key={barber.id}
+                onClick={() => {
+                  setLoading(true);
+                  setSelectedBarberFilter(barber.id);
+                }}
+                className={`px-3 py-1.5 text-xs font-black uppercase tracking-wider border-2 border-[#1A1A1A] cursor-pointer transition-colors ${
+                  selectedBarberFilter === barber.id
+                    ? "bg-[#1A1A1A] text-white"
+                    : "bg-white text-[#1A1A1A] hover:bg-gray-100"
+                }`}
+              >
+                {barber.name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="bg-white border border-gray-200 shadow-sm overflow-hidden">
@@ -281,13 +356,9 @@ export default function AdminCalendar() {
                   </div>
 
                   <div className="mt-2 flex flex-col items-start gap-1">
-                    {dayApps.length > 0 && (
+                    {confirmedCount > 0 && (
                       <div className="text-[11px] font-bold bg-[#1A1A1A] text-white px-1.5 py-0.5 inline-block">
-                        {confirmedCount > 0 && (
-                          <div className="text-[11px] font-bold bg-[#1A1A1A] text-white px-1.5 py-0.5 inline-block">
-                            [ {confirmedCount} Randevu ]
-                          </div>
-                        )}
+                        [ {confirmedCount} Randevu ]
                       </div>
                     )}
                     {emptyDaySlots.length > 0 && (
@@ -327,7 +398,10 @@ export default function AdminCalendar() {
                     {selectedDateStr}
                   </h3>
                   <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mt-1">
-                    GÜNLÜK DETAY VE SLOT YÖNETİMİ
+                    {selectedBarberName
+                      ? `${selectedBarberName} • `
+                      : "TÜM ÇALIŞANLAR • "}
+                    GÜNLÜK DETAY
                   </p>
                 </div>
                 <button
@@ -360,27 +434,43 @@ export default function AdminCalendar() {
                 <h4 className="font-black text-sm uppercase tracking-wider mb-3 text-[#1A1A1A]">
                   Bu Güne Slot Ekle
                 </h4>
-                <form onSubmit={handleQuickSlotSubmit} className="flex gap-2">
-                  <input
-                    type="time"
-                    value={quickStart}
-                    onChange={(e) => setQuickStart(e.target.value)}
-                    className="border border-gray-300 p-2 text-sm bg-white font-medium flex-1"
+                <form onSubmit={handleQuickSlotSubmit} className="space-y-2">
+                  <select
+                    value={quickBarberId}
+                    onChange={(e) => setQuickBarberId(e.target.value)}
+                    className="w-full border border-gray-300 p-2 text-sm bg-white font-medium"
                     required
-                  />
-                  <input
-                    type="time"
-                    value={quickEnd}
-                    onChange={(e) => setQuickEnd(e.target.value)}
-                    className="border border-gray-300 p-2 text-sm bg-white font-medium flex-1"
-                    required
-                  />
-                  <button
-                    type="submit"
-                    className="bg-[#1A1A1A] text-white px-4 text-xs font-bold uppercase hover:bg-black cursor-pointer"
                   >
-                    Ekle
-                  </button>
+                    {barbers
+                      .filter((b) => b.active)
+                      .map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                  </select>
+                  <div className="flex gap-2">
+                    <input
+                      type="time"
+                      value={quickStart}
+                      onChange={(e) => setQuickStart(e.target.value)}
+                      className="border border-gray-300 p-2 text-sm bg-white font-medium flex-1"
+                      required
+                    />
+                    <input
+                      type="time"
+                      value={quickEnd}
+                      onChange={(e) => setQuickEnd(e.target.value)}
+                      className="border border-gray-300 p-2 text-sm bg-white font-medium flex-1"
+                      required
+                    />
+                    <button
+                      type="submit"
+                      className="bg-[#1A1A1A] text-white px-4 text-xs font-bold uppercase hover:bg-black cursor-pointer"
+                    >
+                      Ekle
+                    </button>
+                  </div>
                 </form>
               </div>
 
@@ -410,6 +500,7 @@ export default function AdminCalendar() {
                             {app.timeSlot?.startTime.slice(0, 5)}
                           </p>
                           <p className="text-xs text-gray-500">
+                            {app.barber?.name ? `${app.barber.name} • ` : ""}
                             {app.serviceType}
                           </p>
                         </div>
@@ -429,8 +520,9 @@ export default function AdminCalendar() {
                         key={slot.id}
                         className="bg-gray-50 p-3 border border-dashed border-gray-300 flex justify-between items-center"
                       >
-                        <span className="text-xs font-bold text-gray-400">
-                          Boş Slot • {slot.startTime.slice(0, 5)} -{" "}
+                        <span className="text-xs font-bold text-gray-500">
+                          {slot.barber?.name ? `${slot.barber.name} • ` : ""}Boş
+                          Slot • {slot.startTime.slice(0, 5)} -{" "}
                           {slot.endTime.slice(0, 5)}
                         </span>
                       </div>
@@ -459,8 +551,11 @@ export default function AdminCalendar() {
               </h3>
               <p className="text-red-800 font-bold text-sm uppercase tracking-wide">
                 <span className="block mb-2">
-                  {selectedDateStr} tarihindeki tüm BOŞ SAATLER kalıcı olarak
-                  silinecektir.
+                  {selectedDateStr} tarihinde{" "}
+                  {selectedBarberName
+                    ? `${selectedBarberName} için`
+                    : "TÜM ÇALIŞANLAR için"}{" "}
+                  tüm BOŞ SAATLER kalıcı olarak silinecektir.
                 </span>
                 <span className="block text-xs">
                   (Dolu randevular silinmez)

@@ -3,10 +3,12 @@ package com.barber.resevation.controller;
 import com.barber.resevation.dto.AdminProfileResponse;
 import com.barber.resevation.dto.AuthRequest;
 import com.barber.resevation.entity.Admin;
+import com.barber.resevation.exception.ErrorResponse;
 import com.barber.resevation.repository.AdminRepository;
 import com.barber.resevation.security.CurrentAdminService;
 import com.barber.resevation.security.JwtService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Optional;
 
@@ -26,25 +29,32 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class AuthController {
 
+    private static final String INVALID_CREDENTIALS_MESSAGE = "Kullanıcı adı veya şifre hatalı.";
+
     private final AdminRepository adminRepository;
     private final PasswordEncoder passwordEncoder;
-    private final CurrentAdminService currentAdminService; // alanlara ekle
+    private final CurrentAdminService currentAdminService;
     private final JwtService jwtService;
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody AuthRequest request) {
+    public ResponseEntity<?> login(
+            @Valid @RequestBody AuthRequest request,
+            HttpServletRequest httpRequest) {
         Optional<Admin> adminOptional = adminRepository.findByUsername(request.getUsername());
-        if (adminOptional.isEmpty()) {
+        if (adminOptional.isEmpty()
+                || !passwordEncoder.matches(request.getPassword(), adminOptional.get().getPassword())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body("Kullanıcı adı veya şifre hatalı..");
-        }
-        Admin admin = adminOptional.get();
-        if (!passwordEncoder.matches(request.getPassword(), admin.getPassword())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body("Kullanıcı adı veya şifre hatalı.!");
+                    .body(ErrorResponse.builder()
+                            .timestamp(LocalDateTime.now())
+                            .status(HttpStatus.UNAUTHORIZED.value())
+                            .error(HttpStatus.UNAUTHORIZED.getReasonPhrase())
+                            .message(INVALID_CREDENTIALS_MESSAGE)
+                            .path(httpRequest.getRequestURI())
+                            .build());
         }
 
-        String token = jwtService.generateToken(admin.getUsername());
+        Admin admin = adminOptional.get();
+        String token = jwtService.generateToken(admin.getUsername(), admin.getSafeTokenVersion());
         return ResponseEntity.ok(Map.of("token", token));
     }
 
@@ -55,12 +65,9 @@ public class AuthController {
         return ResponseEntity.ok(AdminProfileResponse.builder()
                 .id(admin.getId())
                 .username(admin.getUsername())
-                .shopId(admin.getShop()
-                        .getId())
-                .shopName(admin.getShop()
-                        .getName())
-                .shopSlug(admin.getShop()
-                        .getSlug())
+                .shopId(admin.getShop().getId())
+                .shopName(admin.getShop().getName())
+                .shopSlug(admin.getShop().getSlug())
                 .build());
     }
 }

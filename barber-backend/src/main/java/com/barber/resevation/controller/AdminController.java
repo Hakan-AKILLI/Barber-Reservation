@@ -1,13 +1,18 @@
 package com.barber.resevation.controller;
 
 import com.barber.resevation.dto.AdminSecurityUpdateRequest;
+import com.barber.resevation.dto.AppointmentResponse;
+import com.barber.resevation.dto.BarberRequest;
+import com.barber.resevation.dto.BarberResponse;
+import com.barber.resevation.dto.BarberScheduleLeaveRequest;
+import com.barber.resevation.dto.BarberStatusUpdateRequest;
 import com.barber.resevation.dto.BlacklistResponse;
 import com.barber.resevation.dto.CreateTimeSlotRequest;
-import com.barber.resevation.entity.Appointment;
-import com.barber.resevation.entity.TimeSlot;
+import com.barber.resevation.dto.TimeSlotResponse;
 import com.barber.resevation.security.CurrentAdminService;
 import com.barber.resevation.service.AdminService;
 import com.barber.resevation.service.AppointmentService;
+import com.barber.resevation.service.BarberService;
 import com.barber.resevation.service.TimeSlotService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
@@ -40,22 +45,21 @@ public class AdminController {
     private final TimeSlotService timeSlotService;
     private final CurrentAdminService currentAdminService;
     private final AdminService adminService;
-
+    private final BarberService barberService;
 
     /* --- RANDEVU YÖNETİMİ --- */
 
     @GetMapping("/appointments")
-    public ResponseEntity<List<Appointment>> getDailyAppointments(
+    public ResponseEntity<List<AppointmentResponse>> getDailyAppointments(
             @RequestParam Long shopId,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) Long barberId) {
         currentAdminService.verifyShopAccess(shopId);
-
-        return ResponseEntity.ok(appointmentService.getDailyAppointments(shopId, date));
+        return ResponseEntity.ok(appointmentService.getDailyAppointments(shopId, date, barberId));
     }
 
     @PatchMapping("/appointments/{id}/status")
-    public ResponseEntity<Appointment> updateAppointmentStatus(
+    public ResponseEntity<AppointmentResponse> updateAppointmentStatus(
             @RequestParam Long shopId,
             @PathVariable Long id,
             @RequestParam String status) {
@@ -66,59 +70,75 @@ public class AdminController {
     }
 
     @GetMapping("/appointments/range")
-    public ResponseEntity<List<Appointment>> getAppointmentsByRange(
+    public ResponseEntity<List<AppointmentResponse>> getAppointmentsByRange(
             @RequestParam Long shopId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) Long barberId) {
         currentAdminService.verifyShopAccess(shopId);
-        return ResponseEntity.ok(appointmentService.getAppointmentsByDateRange(shopId, startDate, endDate));
+        return ResponseEntity.ok(
+                appointmentService.getAppointmentsByDateRange(shopId, startDate, endDate, barberId));
     }
 
     /* --- SLOT YÖNETİMİ --- */
 
     @PostMapping("/slots")
-    public ResponseEntity<TimeSlot> createSlot(
+    public ResponseEntity<TimeSlotResponse> createSlot(
             @RequestParam Long shopId,
+            @RequestParam Long barberId,
             @Valid @RequestBody CreateTimeSlotRequest request) {
-
         currentAdminService.verifyShopAccess(shopId);
-
-        return ResponseEntity.ok(timeSlotService.createSlot(shopId, request));
+        return ResponseEntity.ok(timeSlotService.createSlot(shopId, barberId, request));
     }
 
 
     @PostMapping("/generate")
-    public ResponseEntity<List<TimeSlot>> generateSlots(
+    public ResponseEntity<List<TimeSlotResponse>> generateSlots(
             @RequestParam Long shopId,
+            @RequestParam Long barberId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime start,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime end,
             @RequestParam int duration) {
-
         currentAdminService.verifyShopAccess(shopId);
+        return ResponseEntity.ok(timeSlotService.generateSlots(shopId, barberId, date, start, end, duration));
+    }
 
-        return ResponseEntity.ok(timeSlotService.generateSlots(shopId, date, start, end, duration));
+    @PostMapping("/generate-all")
+    public ResponseEntity<Map<String, Object>> generateSlotsForAllBarbers(
+            @RequestParam Long shopId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(defaultValue = "1") int days) {
+        currentAdminService.verifyShopAccess(shopId);
+        int createdCount = timeSlotService.generateSlotsForAllActiveBarbers(shopId, startDate, days);
+        String message = createdCount > 0
+                ? "Tüm aktif çalışanlar için " + createdCount + " adet yeni slot oluşturuldu."
+                : "Belirtilen aralıkta oluşturulacak yeni boş slot bulunamadı.";
+        return ResponseEntity.ok(Map.of(
+                "createdCount", createdCount,
+                "message", message
+        ));
     }
 
     @GetMapping("/slots")
-    public ResponseEntity<List<TimeSlot>> getAdminSlots(
+    public ResponseEntity<List<TimeSlotResponse>> getAdminSlots(
             @RequestParam Long shopId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) Long barberId) {
         currentAdminService.verifyShopAccess(shopId);
         LocalDate effectiveEndDate = (endDate != null) ? endDate : startDate;
-        return ResponseEntity.ok(timeSlotService.getSlotsForAdmin(shopId, startDate, effectiveEndDate));
+        return ResponseEntity.ok(timeSlotService.getSlotsForAdmin(shopId, startDate, effectiveEndDate, barberId));
     }
 
     @DeleteMapping("/slots/by-date/{shopId}/{date}")
     public ResponseEntity<?> closeDayByDeletingEmptySlots(
             @PathVariable("shopId") Long shopId,
-            @PathVariable("date") String dateStr) {
-
+            @PathVariable("date") String dateStr,
+            @RequestParam(required = false) Long barberId) {
         currentAdminService.verifyShopAccess(shopId);
         LocalDate date = LocalDate.parse(dateStr);
-        timeSlotService.deleteEmptySlotsByDate(shopId, date);
-
+        timeSlotService.deleteEmptySlotsByDate(shopId, date, barberId);
         return ResponseEntity.ok("Seçilen tarihteki boş slotlar başarıyla temizlendi.");
     }
 
@@ -176,5 +196,60 @@ public class AdminController {
         adminService.unbanCustomer(shopId, id);
         return ResponseEntity.noContent()
                 .build();
+    }
+
+    /* --- ÇALIŞAN YÖNETİMİ (BARBERS) --- */
+
+    @GetMapping("/barbers")
+    public ResponseEntity<List<BarberResponse>> getBarbers(@RequestParam Long shopId) {
+        currentAdminService.verifyShopAccess(shopId);
+        return ResponseEntity.ok(barberService.getBarbersForAdmin(shopId));
+    }
+
+    @PostMapping("/barbers")
+    public ResponseEntity<BarberResponse> createBarber(
+            @RequestParam Long shopId,
+            @Valid @RequestBody BarberRequest request) {
+        currentAdminService.verifyShopAccess(shopId);
+        return ResponseEntity.ok(barberService.createBarber(shopId, request));
+    }
+
+    @PutMapping("/barbers/{barberId}")
+    public ResponseEntity<BarberResponse> updateBarber(
+            @PathVariable Long barberId,
+            @RequestParam Long shopId,
+            @Valid @RequestBody BarberRequest request) {
+        currentAdminService.verifyShopAccess(shopId);
+        return ResponseEntity.ok(barberService.updateBarber(shopId, barberId, request));
+    }
+
+    @PatchMapping("/barbers/{barberId}/status")
+    public ResponseEntity<BarberResponse> updateBarberStatus(
+            @PathVariable Long barberId,
+            @RequestParam Long shopId,
+            @Valid @RequestBody BarberStatusUpdateRequest request) {
+        currentAdminService.verifyShopAccess(shopId);
+        return ResponseEntity.ok(barberService.updateBarberStatus(shopId, barberId, request.isActive()));
+    }
+
+    @PutMapping("/barbers/{barberId}/schedule")
+    public ResponseEntity<BarberResponse> updateBarberSchedule(
+            @PathVariable Long barberId,
+            @RequestParam Long shopId,
+            @Valid @RequestBody BarberScheduleLeaveRequest request) {
+        currentAdminService.verifyShopAccess(shopId);
+        return ResponseEntity.ok(barberService.updateScheduleAndLeave(shopId, barberId, request));
+    }
+
+    @DeleteMapping("/barbers/{barberId}")
+    public ResponseEntity<Map<String, Object>> deleteBarber(
+            @PathVariable Long barberId,
+            @RequestParam Long shopId) {
+        currentAdminService.verifyShopAccess(shopId);
+        int cancelledCount = barberService.deleteBarber(shopId, barberId);
+        return ResponseEntity.ok(Map.of(
+                "cancelledAppointments", cancelledCount,
+                "message", "Çalışan silindi ve ileri tarihli " + cancelledCount + " aktif randevu iptal edildi."
+        ));
     }
 }

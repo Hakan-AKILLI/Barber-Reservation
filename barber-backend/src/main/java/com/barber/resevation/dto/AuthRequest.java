@@ -11,6 +11,6 @@ public class AuthRequest {
     private String username;
 
     @NotBlank(message = "Şifre zorunludur")
-    @Schema(description = "password", example = "123456")
+    @Schema(description = "password", example = "your-password")
     private String password;
 }

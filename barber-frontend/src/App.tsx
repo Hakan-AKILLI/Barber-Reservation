@@ -1,11 +1,12 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
-import BookingPage from './pages/customer/BookingPage';
-import AdminLayout from './pages/admin/AdminLayout';
-import AdminDashboard from './pages/admin/AdminDashboard';
-import AdminWorkingHours from './pages/admin/AdminWorkingHours';
-import AdminCalendar from './pages/admin/AdminCalendar';
-import AdminSettings from './pages/admin/AdminSettings';
-import BlacklistPage from './pages/admin/BlacklistPage';
+import { Routes, Route, Navigate } from "react-router-dom";
+import BookingPage from "./pages/customer/BookingPage";
+import AdminLayout from "./pages/admin/AdminLayout";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminWorkingHours from "./pages/admin/AdminWorkingHours";
+import AdminCalendar from "./pages/admin/AdminCalendar";
+import AdminSettings from "./pages/admin/AdminSettings";
+import BlacklistPage from "./pages/admin/BlacklistPage";
+import AdminBarbers from "./pages/admin/AdminBarbers";
 
 export default function App() {
   return (
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="calendar" element={<AdminCalendar />} />
         <Route path="blacklist" element={<BlacklistPage />} />
         <Route path="settings" element={<AdminSettings />} />
+        <Route path="barbers" element={<AdminBarbers />} />
       </Route>
 
       {/* 404 */}

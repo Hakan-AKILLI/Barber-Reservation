@@ -1,80 +1,147 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams } from "react-router-dom";
-import { getAvailableSlots, getShopBySlug } from "../../services/api";
-import type { Shop, TimeSlot } from "../../types";
+import {
+  getAvailableSlots,
+  getPublicBarbers,
+  getShopBySlug,
+} from "../../services/api";
+import type { Barber, DayOfWeek, Shop, TimeSlot } from "../../types";
 
-// Modallar
 import AdminLoginModal from "../../components/modals/AdminLoginModal";
 import CancelAppointmentModal from "../../components/modals/CancelAppointmentModal";
 import BookingConfirmModal from "../../components/modals/BookingConfirmModal";
+
+const JS_DAY_TO_ENUM: DayOfWeek[] = [
+  "SUNDAY",
+  "MONDAY",
+  "TUESDAY",
+  "WEDNESDAY",
+  "THURSDAY",
+  "FRIDAY",
+  "SATURDAY",
+];
+
+const isBarberOnLeaveOnDate = (barber: Barber, dateStr: string): boolean => {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const dayEnum = JS_DAY_TO_ENUM[new Date(year, month - 1, day).getDay()];
+
+  if (barber.dayOff && barber.dayOff === dayEnum) {
+    return true;
+  }
+  if (barber.leaveStartDate && barber.leaveEndDate) {
+    return dateStr >= barber.leaveStartDate && dateStr <= barber.leaveEndDate;
+  }
+  return false;
+};
 
 export default function BookingPage() {
   const { slug } = useParams<{ slug: string }>();
   const [shop, setShop] = useState<Shop | null>(null);
   const [shopError, setShopError] = useState(false);
 
-  // Gün Listesi Oluşturma
-  const daysList = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() + i);
-    const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const [barbers, setBarbers] = useState<Barber[]>([]);
+  const [selectedBarberId, setSelectedBarberId] = useState<number | null>(null);
 
-    let label: string;
+  const daysList = useMemo(
+    () =>
+      Array.from({ length: 7 }, (_, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() + i);
+        const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+          d.getDate(),
+        ).padStart(2, "0")}`;
 
-    if (i === 0) {
-      label = "Bugün";
-    } else if (i === 1) {
-      label = "Yarın";
-    } else {
-      const dayName = d.toLocaleDateString("tr-TR", { weekday: "long" });
-      label = dayName.charAt(0).toUpperCase() + dayName.slice(1);
-    }
-    return { label, value, isToday: i === 0 }; // YENİ: isToday bayrağı eklendi
-  });
+        let label: string;
+        if (i === 0) {
+          label = "Bugün";
+        } else if (i === 1) {
+          label = "Yarın";
+        } else {
+          const dayName = d.toLocaleDateString("tr-TR", { weekday: "long" });
+          label = dayName.charAt(0).toUpperCase() + dayName.slice(1);
+        }
+        return { label, value, isToday: i === 0 };
+      }),
+    [],
+  );
 
   const [selectedDateObj, setSelectedDateObj] = useState(daysList[0]);
   const [slots, setSlots] = useState<TimeSlot[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loadingSlots, setLoadingSlots] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Modal Kontrolleri
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
 
+  // 1. Dükkan ve aktif ustaları çek
   useEffect(() => {
-    const fetchShop = async () => {
+    let isMounted = true;
+
+    const fetchShopAndBarbers = async () => {
       if (!slug) return;
       try {
-        const shopData = await getShopBySlug(slug);
+        const shopData: Shop = await getShopBySlug(slug);
+        if (!isMounted) return;
         setShop(shopData);
+
+        if (shopData.active) {
+          const barbersData = await getPublicBarbers(shopData.id);
+          if (isMounted) setBarbers(barbersData);
+        }
       } catch {
-        setShopError(true);
+        if (isMounted) setShopError(true);
       }
     };
-    fetchShop();
+
+    fetchShopAndBarbers();
+    return () => {
+      isMounted = false;
+    };
   }, [slug]);
 
+  // Seçili gün için etkin usta (izinli değilse seçili olan, izinliyse ilk müsait usta)
+  const activeBarber = useMemo(() => {
+    if (barbers.length === 0) return null;
+    const picked = barbers.find(
+      (b) =>
+        b.id === selectedBarberId &&
+        !isBarberOnLeaveOnDate(b, selectedDateObj.value),
+    );
+    if (picked) return picked;
+    return (
+      barbers.find((b) => !isBarberOnLeaveOnDate(b, selectedDateObj.value)) ??
+      null
+    );
+  }, [barbers, selectedBarberId, selectedDateObj.value]);
+
+  // 2. Seçili gün + seçili usta için boş saatleri çek
   useEffect(() => {
+    if (!shop || !shop.active || !activeBarber) {
+      return;
+    }
+
+    let isMounted = true;
+
     const fetchSlots = async () => {
-      if (!shop || !shop.active) return;
-      setLoading(true);
+      setLoadingSlots(true);
       try {
-        const data = await getAvailableSlots(shop.id, selectedDateObj.value);
+        const data: TimeSlot[] = await getAvailableSlots(
+          shop.id,
+          activeBarber.id,
+          selectedDateObj.value,
+        );
 
         let filteredSlots = data;
-
-        // EĞER SEÇİLİ GÜN "BUGÜN" İSE ŞU ANKİ SAATTEN GEÇMİŞ OLANLARI GİZLE
         if (selectedDateObj.isToday) {
           const now = new Date();
           const currentHour = now.getHours();
           const currentMinute = now.getMinutes();
 
-          filteredSlots = data.filter((slot: TimeSlot) => {
+          filteredSlots = data.filter((slot) => {
             const [slotHour, slotMinute] = slot.startTime
               .split(":")
               .map(Number);
-            // Slot saati şu andan büyükse VEYA saat aynı ama dakika büyükse göster
             if (slotHour > currentHour) return true;
             if (slotHour === currentHour && slotMinute >= currentMinute)
               return true;
@@ -82,17 +149,23 @@ export default function BookingPage() {
           });
         }
 
-        setSlots(filteredSlots);
+        if (isMounted) setSlots(filteredSlots);
       } catch {
-        setSlots([]);
+        if (isMounted) setSlots([]);
       } finally {
-        setLoading(false);
+        if (isMounted) setLoadingSlots(false);
       }
     };
-    fetchSlots();
-  }, [selectedDateObj, refreshKey, shop]);
 
-  if (shopError)
+    fetchSlots();
+    return () => {
+      isMounted = false;
+    };
+  }, [shop, activeBarber, selectedDateObj, refreshKey]);
+
+  const visibleSlots = activeBarber ? slots : [];
+
+  if (shopError) {
     return (
       <div className="min-h-screen bg-[#F6F5EFFF] flex items-center justify-center">
         <h1 className="text-3xl font-black uppercase text-red-600">
@@ -100,7 +173,9 @@ export default function BookingPage() {
         </h1>
       </div>
     );
-  if (!shop)
+  }
+
+  if (!shop) {
     return (
       <div className="min-h-screen bg-[#F6F5EFFF] flex items-center justify-center">
         <h1 className="text-2xl font-bold uppercase animate-pulse">
@@ -108,6 +183,7 @@ export default function BookingPage() {
         </h1>
       </div>
     );
+  }
 
   if (!shop.active) {
     return (
@@ -153,6 +229,7 @@ export default function BookingPage() {
             </p>
           </div>
         </main>
+
         <AdminLoginModal
           isOpen={isLoginOpen}
           onClose={() => setIsLoginOpen(false)}
@@ -167,7 +244,6 @@ export default function BookingPage() {
     );
   }
 
-  // --- DÜKKAN AÇIKSA GÖSTERİLECEK NORMAL RANDEVU EKRANI ---
   return (
     <div className="min-h-screen bg-[#F6F5EFFF] text-gray-900 font-sans flex flex-col relative">
       <header className="flex justify-between items-center px-10 py-6 border-b-2 border-[#1A1A1A] bg-[#F6F5EFFF] z-10">
@@ -197,27 +273,26 @@ export default function BookingPage() {
         </div>
       </header>
 
-      <main className="flex flex-1 overflow-hidden h-[calc(100vh-100px)]">
-        {/* SOL İÇERİK ALANI - Boşluklar (px-14, py-20) artırıldı */}
-        <div className="flex-1 px-10 md:px-14 py-16 md:py-20 overflow-y-auto">
-          {/* Başlık text-7xl/8xl yapıldı */}
-          <h2 className="text-7xl md:text-8xl font-black tracking-tighter uppercase mb-4 text-[#1A1A1A]">
+      <main className="flex flex-1 overflow-hidden min-h-[calc(100vh-100px)]">
+        {/* SOL İÇERİK ALANI */}
+        <div className="flex-1 px-10 md:px-14 py-12 md:py-16 overflow-y-auto">
+          <h2 className="text-6xl md:text-8xl font-black tracking-tighter uppercase mb-3 text-[#1A1A1A]">
             RANDEVUNU SEÇ
           </h2>
-          <p className="text-gray-500 mb-14 text-2xl font-medium">
-            Bir gün ve boş saat seç.
+          <p className="text-gray-500 mb-10 text-xl font-medium">
+            Bir gün, usta ve boş saat seç.
           </p>
 
-          <div className="flex flex-wrap gap-5 mb-16">
+          {/* 1. GÜN SEÇİMİ */}
+          <div className="flex flex-wrap gap-4 mb-10">
             {daysList.map((day) => (
               <button
                 key={day.value}
                 onClick={() => setSelectedDateObj(day)}
-                /* Gün butonları px-10, py-4 ve text-lg yapılarak irileştirildi */
-                className={`px-10 py-4 text-lg border-2 border-[#1A1A1A] font-black uppercase tracking-wider cursor-pointer transition-colors ${
+                className={`px-8 py-4 text-base border-2 border-[#1A1A1A] font-black uppercase tracking-wider cursor-pointer transition-colors ${
                   selectedDateObj.value === day.value
                     ? "bg-[#1A1A1A] text-white"
-                    : "bg-transparent text-[#1A1A1A] hover:bg-gray-200"
+                    : "bg-white text-[#1A1A1A] hover:bg-gray-200"
                 }`}
               >
                 {day.label}
@@ -225,28 +300,77 @@ export default function BookingPage() {
             ))}
           </div>
 
-          {/* Kutu padding'i p-12 yapıldı, gölge (shadow) 4px'ten 8px'e çıkarıldı */}
-          <div className="bg-white border-2 border-[#1A1A1A] p-12 w-full max-w-5xl shadow-[8px_8px_0px_0px_rgba(26,26,26,0.1)]">
-            <h3 className="text-3xl font-black uppercase tracking-widest mb-10 text-[#1A1A1A]">
+          {/* 2. USTA SEÇİMİ */}
+          <div className="mb-10">
+            <h3 className="text-sm font-black uppercase tracking-widest mb-4 text-[#1A1A1A]">
+              USTA SEÇ
+            </h3>
+            {barbers.length === 0 ? (
+              <p className="text-gray-500 font-bold text-sm">
+                Aktif çalışan bulunmuyor.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-4">
+                {barbers.map((barber) => {
+                  const onLeave = isBarberOnLeaveOnDate(
+                    barber,
+                    selectedDateObj.value,
+                  );
+                  const isSelected = !onLeave && activeBarber?.id === barber.id;
+
+                  return (
+                    <button
+                      key={barber.id}
+                      type="button"
+                      disabled={onLeave}
+                      onClick={() => setSelectedBarberId(barber.id)}
+                      title={
+                        onLeave
+                          ? `${barber.name} bu tarihte izinlidir`
+                          : (barber.specialty ?? barber.name)
+                      }
+                      className={`px-8 py-3.5 text-base font-black uppercase tracking-wider transition-colors ${
+                        onLeave
+                          ? "border-2 border-dashed border-gray-300 bg-transparent text-gray-400 cursor-not-allowed"
+                          : isSelected
+                            ? "border-2 border-[#1A1A1A] bg-[#1A1A1A] text-white cursor-pointer"
+                            : "border-2 border-[#1A1A1A] bg-white text-[#1A1A1A] hover:bg-gray-200 cursor-pointer"
+                      }`}
+                    >
+                      {barber.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* 3. BOŞ SAATLER */}
+          <div className="bg-white border-2 border-[#1A1A1A] p-10 w-full max-w-5xl shadow-[8px_8px_0px_0px_rgba(26,26,26,0.1)]">
+            <h3 className="text-2xl font-black uppercase tracking-widest mb-8 text-[#1A1A1A]">
               BOŞ SAATLER
             </h3>
 
-            {loading ? (
+            {!activeBarber ? (
+              <p className="text-gray-500 font-bold text-lg border-2 border-dashed border-gray-300 p-10 text-center">
+                Bu tarihte müsait çalışan bulunmuyor. Lütfen başka bir gün
+                seçin.
+              </p>
+            ) : loadingSlots ? (
               <p className="text-gray-500 font-bold text-xl animate-pulse">
                 Saatler yükleniyor...
               </p>
-            ) : slots.length === 0 ? (
-              <p className="text-gray-500 font-bold text-xl border-2 border-dashed border-gray-300 p-10 text-center">
-                Bu tarihte uygun saat bulunmuyor.
+            ) : visibleSlots.length === 0 ? (
+              <p className="text-gray-500 font-bold text-lg border-2 border-dashed border-gray-300 p-10 text-center">
+                {activeBarber.name} için bu tarihte uygun saat bulunmuyor.
               </p>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-                {slots.map((slot) => (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
+                {visibleSlots.map((slot) => (
                   <button
                     key={slot.id}
                     onClick={() => setSelectedSlot(slot)}
-                    /* Saat butonları px-6, py-5 ve text-xl yapılarak daha rahat tıklanabilir hale getirildi */
-                    className="px-6 py-5 border-2 border-[#1A1A1A] text-center font-black text-xl hover:bg-[#1A1A1A] hover:text-white cursor-pointer transition-colors"
+                    className="px-6 py-4 border-2 border-[#1A1A1A] text-center font-black text-xl hover:bg-[#1A1A1A] hover:text-white cursor-pointer transition-colors"
                   >
                     {slot.startTime.slice(0, 5)}
                   </button>
@@ -263,7 +387,6 @@ export default function BookingPage() {
             alt="Berber Dükkanı"
             className="w-full h-full object-cover"
           />
-
           <div className="absolute inset-0 bg-black/20 flex items-end p-8">
             <span className="text-white font-black text-3xl uppercase tracking-widest drop-shadow-lg">
               {shop.name}

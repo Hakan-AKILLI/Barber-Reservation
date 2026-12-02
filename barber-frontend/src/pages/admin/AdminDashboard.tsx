@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
-import type { TimeSlot } from "../../types";
+import type { ReactNode, SyntheticEvent } from "react";
+import { useOutletContext, useSearchParams } from "react-router-dom";
+import type { Barber, TimeSlot } from "../../types";
 import {
-  getShopBySlug,
   getAdminAppointments,
-  getAdminSlots ,
-  extractApiErrorMessage,
+  getAdminBarbers,
+  getAdminSlots,
   banCustomer,
   updateAppointmentStatus,
   bookAppointment,
   deleteSlot,
   createSingleSlot,
+  extractApiErrorMessage,
   type Appointment,
 } from "../../services/api";
+import type { AdminOutletContext } from "./AdminLayout";
+import { normalizeTurkishPhone } from "../../utils/phone";
 
 /* -------------------------------------------------------------------------- */
 /*  Tipler                                                                    */
@@ -48,7 +50,6 @@ const INITIAL_FEEDBACK: FeedbackModalState = {
 /*  Yardımcı Fonksiyonlar                                                     */
 /* -------------------------------------------------------------------------- */
 
-/** Date nesnesini yerel saate göre YYYY-MM-DD formatına çevirir. */
 const formatDateISO = (date: Date): string => {
   const yyyy = date.getFullYear();
   const mm = String(date.getMonth() + 1).padStart(2, "0");
@@ -56,13 +57,11 @@ const formatDateISO = (date: Date): string => {
   return `${yyyy}-${mm}-${dd}`;
 };
 
-/** Verilen YYYY-MM-DD tarihini gün bazında kaydırır (saat dilimi güvenli). */
 const shiftDate = (dateStr: string, deltaDays: number): string => {
   const [year, month, day] = dateStr.split("-").map(Number);
   return formatDateISO(new Date(year, month - 1, day + deltaDays));
 };
 
-/** "HH:mm:ss" -> "HH:mm" */
 const toHourMinute = (time: string): string => time.slice(0, 5);
 
 const getStatusStyle = (status: string): string => {
@@ -172,11 +171,15 @@ function ConfirmModal({
 /* -------------------------------------------------------------------------- */
 
 export default function AdminDashboard() {
-  const { slug } = useParams<{ slug: string }>();
+  const { adminProfile } = useOutletContext<AdminOutletContext>();
+  const shopId = adminProfile.shopId;
   const [searchParams, setSearchParams] = useSearchParams();
 
   /* ----------------------------- Veri State'leri ---------------------------- */
-  const [shopId, setShopId] = useState<number | null>(null);
+  const [barbers, setBarbers] = useState<Barber[]>([]);
+  const [selectedBarberFilter, setSelectedBarberFilter] = useState<
+    number | "ALL"
+  >("ALL");
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [availableSlots, setAvailableSlots] = useState<TimeSlot[]>([]);
   const [loading, setLoading] = useState(true);
@@ -192,6 +195,7 @@ export default function AdminDashboard() {
 
   const changeDate = useCallback(
     (newDate: string) => {
+      setLoading(true);
       setSearchParams({ date: newDate }, { replace: true });
     },
     [setSearchParams],
@@ -201,7 +205,6 @@ export default function AdminDashboard() {
   const handleNextDay = () => changeDate(shiftDate(selectedDate, 1));
 
   /* ----------------------------- Modal State'leri --------------------------- */
-  // Manuel randevu
   const [selectedSlotForBooking, setSelectedSlotForBooking] =
     useState<TimeSlot | null>(null);
   const [manualName, setManualName] = useState("");
@@ -209,13 +212,12 @@ export default function AdminDashboard() {
   const [manualService, setManualService] = useState("");
   const [isManualBooking, setIsManualBooking] = useState(false);
 
-  // Hızlı slot oluşturma
   const [isSlotModalOpen, setIsSlotModalOpen] = useState(false);
+  const [quickBarberId, setQuickBarberId] = useState("");
   const [quickStart, setQuickStart] = useState("");
   const [quickEnd, setQuickEnd] = useState("");
   const [isQuickSlotLoading, setIsQuickSlotLoading] = useState(false);
 
-  // Onay modalları
   const [appointmentToCancel, setAppointmentToCancel] = useState<number | null>(
     null,
   );
@@ -224,7 +226,6 @@ export default function AdminDashboard() {
     null,
   );
 
-  // Bildirim modalı
   const [feedback, setFeedback] =
     useState<FeedbackModalState>(INITIAL_FEEDBACK);
 
@@ -289,47 +290,42 @@ export default function AdminDashboard() {
     isSlotModalOpen,
   ]);
 
-  /* ------------------------ 1. Slug -> Dükkan ID bulma ----------------------- */
+  /* ------------------------ 1. Çalışanları çekme ----------------------------- */
   useEffect(() => {
-    if (!slug) return;
-
     let isMounted = true;
 
-    const fetchShop = async () => {
+    const loadBarbers = async () => {
       try {
-        const shop = await getShopBySlug(slug);
-        if (isMounted) setShopId(shop.id);
+        const list = await getAdminBarbers(shopId);
+        if (!isMounted) return;
+        setBarbers(list);
+        const firstActive = list.find((b) => b.active);
+        if (firstActive) setQuickBarberId(String(firstActive.id));
       } catch (error) {
-        console.error("Dükkan bulunamadı:", error);
-        if (isMounted) {
-          setLoadError("Dükkan bulunamadı.");
-          setLoading(false);
-        }
+        console.error("Çalışanlar çekilemedi:", error);
       }
     };
 
-    fetchShop();
-
+    loadBarbers();
     return () => {
       isMounted = false;
     };
-  }, [slug]);
+  }, [shopId]);
 
-  /* ------------------- 2. Seçilen tarihe göre veri çekme --------------------- */
+  /* ------------------- 2. Seçilen tarih ve çalışana göre veri çekme ---------- */
   useEffect(() => {
-    if (shopId === null) return;
-
     let isMounted = true;
+    const barberIdParam =
+      selectedBarberFilter === "ALL" ? undefined : selectedBarberFilter;
 
     const loadDashboardData = async () => {
-      setLoading(true);
-      setLoadError(null);
       try {
         const [appointmentsData, slotsData] = await Promise.all([
-          getAdminAppointments(shopId, selectedDate),
-          getAdminSlots(shopId, selectedDate),
+          getAdminAppointments(shopId, selectedDate, barberIdParam),
+          getAdminSlots(shopId, selectedDate, undefined, barberIdParam),
         ]);
         if (isMounted) {
+          setLoadError(null);
           setAppointments(appointmentsData);
           setAvailableSlots(slotsData.filter((s: TimeSlot) => !s.booked));
         }
@@ -346,49 +342,45 @@ export default function AdminDashboard() {
     };
 
     loadDashboardData();
-
     return () => {
       isMounted = false;
     };
-  }, [shopId, selectedDate, refreshCount]);
+  }, [shopId, selectedDate, selectedBarberFilter, refreshCount]);
 
   /* ------------------------------ İşlem Fonksiyonları ----------------------- */
 
-  // Randevu durumu güncelleme
   const handleStatusChange = async (
     appointmentId: number,
     newStatus: string,
   ) => {
-    if (shopId === null) return;
     try {
       await updateAppointmentStatus(appointmentId, shopId, newStatus);
-      // Slotlar da değişebileceği için (iptal -> slot tekrar boşa çıkar) tam yenileme yapılır.
       triggerRefresh();
     } catch (error) {
       console.error("Durum güncellenemedi:", error);
-      showError("Randevu durumu güncellenirken bir hata oluştu.");
+      showError(
+        extractApiErrorMessage(
+          error,
+          "Randevu durumu güncellenirken bir hata oluştu.",
+        ),
+      );
     }
   };
 
-  // Randevu iptal akışı
   const handleCancelClick = (id: number) => setAppointmentToCancel(id);
 
   const executeCancel = async () => {
     if (appointmentToCancel === null) return;
-
     const appointmentId = appointmentToCancel;
     setAppointmentToCancel(null);
-
     await handleStatusChange(appointmentId, "CANCELLED");
   };
 
-  // Kara listeye alma akışı
   const handleBanCustomerClick = (phone: string) =>
     setCustomerToBanPhone(phone);
 
   const executeBanCustomer = async () => {
-    if (shopId === null || !customerToBanPhone) return;
-
+    if (!customerToBanPhone) return;
     const phone = customerToBanPhone;
     setCustomerToBanPhone(null);
 
@@ -400,7 +392,7 @@ export default function AdminDashboard() {
         `${phone} numaralı müşteri başarıyla kara listeye eklendi.`,
       );
       triggerRefresh();
-    } catch (error: unknown) {
+    } catch (error) {
       console.error("Banlama işlemi başarısız:", error);
       showError(
         extractApiErrorMessage(
@@ -411,15 +403,28 @@ export default function AdminDashboard() {
     }
   };
 
-  // Manuel randevu oluşturma
-  const handleCreateManualBooking = async (e: FormEvent) => {
+  const handleCreateManualBooking = async (
+    e: SyntheticEvent<HTMLFormElement>,
+  ) => {
     e.preventDefault();
     if (!selectedSlotForBooking) return;
 
-    if (!manualName.trim() || !manualPhone.trim() || !manualService.trim()) {
+    const trimmedName = manualName.trim();
+    const normalizedPhone = normalizeTurkishPhone(manualPhone);
+    const trimmedService = manualService.trim();
+
+    if (!trimmedName || !manualPhone.trim() || !trimmedService) {
       showError(
         "Lütfen ad, telefon ve hizmet alanlarını doldurun.",
         "EKSİK BİLGİ",
+      );
+      return;
+    }
+
+    if (!normalizedPhone) {
+      showError(
+        "Geçerli bir Türkiye cep telefonu giriniz (Örn: 05XX XXX XX XX).",
+        "GEÇERSİZ TELEFON",
       );
       return;
     }
@@ -428,9 +433,9 @@ export default function AdminDashboard() {
     try {
       await bookAppointment({
         timeSlotId: selectedSlotForBooking.id,
-        customerName: manualName.trim(),
-        customerPhone: manualPhone.trim(),
-        serviceType: manualService.trim(),
+        customerName: trimmedName,
+        customerPhone: normalizedPhone,
+        serviceType: trimmedService,
       });
 
       resetManualForm();
@@ -448,16 +453,17 @@ export default function AdminDashboard() {
     }
   };
 
-  // Hızlı slot oluşturma
-  const handleQuickSlotSubmit = async (e: FormEvent) => {
+  const handleQuickSlotSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (shopId === null) return;
 
+    if (!quickBarberId) {
+      showError("Lütfen bir çalışan seçin.", "EKSİK BİLGİ");
+      return;
+    }
     if (!quickStart || !quickEnd) {
       showError("Lütfen başlangıç ve bitiş saatlerini seçin.", "EKSİK BİLGİ");
       return;
     }
-
     if (quickEnd <= quickStart) {
       showError(
         "Bitiş saati, başlangıç saatinden sonra olmalıdır.",
@@ -468,7 +474,7 @@ export default function AdminDashboard() {
 
     setIsQuickSlotLoading(true);
     try {
-      await createSingleSlot(shopId, {
+      await createSingleSlot(shopId, Number(quickBarberId), {
         slotDate: selectedDate,
         startTime: `${quickStart}:00`,
         endTime: `${quickEnd}:00`,
@@ -484,12 +490,10 @@ export default function AdminDashboard() {
     }
   };
 
-  // Boş slot silme
   const handleDeleteSlotClick = (slotId: number) => setSlotToDeleteId(slotId);
 
   const executeDeleteSlot = async () => {
-    if (shopId === null || slotToDeleteId === null) return;
-
+    if (slotToDeleteId === null) return;
     const slotId = slotToDeleteId;
     setSlotToDeleteId(null);
 
@@ -498,7 +502,9 @@ export default function AdminDashboard() {
       triggerRefresh();
     } catch (error) {
       console.error("Slot silinemedi:", error);
-      showError(extractApiErrorMessage(error, "Slot silinirken bir hata oluştu."));
+      showError(
+        extractApiErrorMessage(error, "Slot silinirken bir hata oluştu."),
+      );
     }
   };
 
@@ -551,7 +557,12 @@ export default function AdminDashboard() {
         </h2>
 
         <button
-          onClick={() => setIsSlotModalOpen(true)}
+          onClick={() => {
+            if (selectedBarberFilter !== "ALL") {
+              setQuickBarberId(String(selectedBarberFilter));
+            }
+            setIsSlotModalOpen(true);
+          }}
           className="bg-[#1A1A1A] text-white px-5 py-3 font-bold uppercase tracking-wider hover:bg-black transition-colors self-start sm:self-auto flex items-center gap-2 cursor-pointer"
         >
           <span className="text-xl font-black">+</span>
@@ -560,7 +571,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* İSTATİSTİK KUTULARI */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         <div className="bg-white border border-gray-200 p-8 shadow-sm flex flex-col justify-center">
           <p className="text-gray-500 font-bold text-sm mb-2">
             Seçili Günün Toplam Randevusu
@@ -571,13 +582,48 @@ export default function AdminDashboard() {
         </div>
         <div className="bg-white border border-gray-200 p-8 shadow-sm flex flex-col justify-center">
           <p className="text-gray-500 font-bold text-sm mb-2">
-            Bekleyen Randevular
+            Aktif Randevular
           </p>
           <span className="text-5xl font-black tracking-widest text-blue-600">
             [ {pendingAppointments} ]
           </span>
         </div>
       </div>
+
+      {/* ÇALIŞAN FİLTRESİ */}
+      {barbers.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 mb-6">
+          <button
+            onClick={() => {
+              setLoading(true);
+              setSelectedBarberFilter("ALL");
+            }}
+            className={`px-4 py-2 text-xs font-black uppercase tracking-wider border-2 border-[#1A1A1A] cursor-pointer transition-colors ${
+              selectedBarberFilter === "ALL"
+                ? "bg-[#1A1A1A] text-white"
+                : "bg-white text-[#1A1A1A] hover:bg-gray-100"
+            }`}
+          >
+            Tümü
+          </button>
+          {barbers.map((barber) => (
+            <button
+              key={barber.id}
+              onClick={() => {
+                setLoading(true);
+                setSelectedBarberFilter(barber.id);
+              }}
+              className={`px-4 py-2 text-xs font-black uppercase tracking-wider border-2 border-[#1A1A1A] cursor-pointer transition-colors ${
+                selectedBarberFilter === barber.id
+                  ? "bg-[#1A1A1A] text-white"
+                  : "bg-white text-[#1A1A1A] hover:bg-gray-100"
+              }`}
+            >
+              {barber.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* ZAMAN ÇİZELGESİ */}
       <div className="bg-white border border-gray-200 p-8 shadow-sm">
@@ -656,6 +702,9 @@ export default function AdminDashboard() {
               MANUEL RANDEVU OLUŞTUR
             </h3>
             <p className="text-gray-600 text-xs font-bold uppercase tracking-wider mb-6">
+              {selectedSlotForBooking.barber?.name
+                ? `${selectedSlotForBooking.barber.name} • `
+                : ""}
               [{toHourMinute(selectedSlotForBooking.startTime)} -{" "}
               {toHourMinute(selectedSlotForBooking.endTime)}] SAATİ İÇİN MÜŞTERİ
               KAYDI
@@ -725,6 +774,23 @@ export default function AdminDashboard() {
             </h3>
 
             <form onSubmit={handleQuickSlotSubmit} className="space-y-4">
+              <FormField label="Çalışan">
+                <select
+                  value={quickBarberId}
+                  onChange={(e) => setQuickBarberId(e.target.value)}
+                  className={INPUT_CLASS}
+                  required
+                >
+                  {barbers
+                    .filter((b) => b.active)
+                    .map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                </select>
+              </FormField>
+
               <FormField label="Gün">
                 <input
                   type="date"
@@ -897,7 +963,10 @@ function AppointmentRow({ appointment, onCancel, onBan }: AppointmentRowProps) {
             {appointment.status}
           </span>
         </p>
-        <p className="text-gray-500 text-xs">{appointment.serviceType}</p>
+        <p className="text-gray-500 text-xs">
+          {appointment.barber?.name ? `${appointment.barber.name} • ` : ""}
+          {appointment.serviceType}
+        </p>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-2 mt-3 md:mt-0">
@@ -940,8 +1009,10 @@ interface EmptySlotRowProps {
 function EmptySlotRow({ slot, onAddAppointment, onDelete }: EmptySlotRowProps) {
   return (
     <div className="flex-1 mx-4 text-gray-600 font-medium text-sm flex items-center justify-between bg-gray-50/50 p-4 border border-dashed border-gray-200">
-      <div className="flex items-center gap-3">
-        <span className="text-gray-400 font-bold">Boş Slot</span>
+      <div className="flex items-center gap-3 flex-wrap">
+        <span className="text-gray-500 font-bold">
+          {slot.barber?.name ? `${slot.barber.name} • ` : ""}Boş Slot
+        </span>
 
         <button
           onClick={() => onAddAppointment(slot)}

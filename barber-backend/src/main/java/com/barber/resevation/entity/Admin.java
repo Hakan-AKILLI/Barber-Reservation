@@ -33,9 +33,16 @@ public class Admin {
 
     @Column(nullable = false)
     private String password;
-    // Bu kodu User, Appointment ve Service sınıflarının içine ekle
+
+    @Builder.Default
+    @Column(columnDefinition = "integer default 0")
+    private Integer tokenVersion = 0;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "shop_id", nullable = false)
     private Shop shop;
+
+    public int getSafeTokenVersion() {
+        return tokenVersion == null ? 0 : tokenVersion;
+    }
 }
