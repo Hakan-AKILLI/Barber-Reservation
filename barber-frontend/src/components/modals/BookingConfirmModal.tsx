@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { bookAppointment, extractApiErrorMessage } from '../../services/api';
-import type { TimeSlot } from '../../types';
+import { useState } from "react";
+import { bookAppointment, extractApiErrorMessage } from "../../services/api";
+import type { TimeSlot } from "../../types";
 
 interface Props {
   isOpen: boolean;
@@ -9,11 +9,16 @@ interface Props {
   onSuccess: () => void;
 }
 
-export default function BookingConfirmModal({ isOpen, onClose, selectedSlot, onSuccess }: Props) {
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [serviceType, setServiceType] = useState(''); 
-  const [pnrCode, setPnrCode] = useState<string | null>(null); 
+export default function BookingConfirmModal({
+  isOpen,
+  onClose,
+  selectedSlot,
+  onSuccess,
+}: Props) {
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [serviceType, setServiceType] = useState("");
+  const [pnrCode, setPnrCode] = useState<string | null>(null);
   const [isBooking, setIsBooking] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -34,44 +39,47 @@ export default function BookingConfirmModal({ isOpen, onClose, selectedSlot, onS
     }
 
     // 2. KONTROL: Telefon numarası kontrolü (En az 10 hane rakam olmalı)
-    const phoneDigits = trimmedPhone.replace(/\D/g, '');
+    const phoneDigits = trimmedPhone.replace(/\D/g, "");
     if (phoneDigits.length < 10) {
       setErrorMessage("Telefon numaranızı doğru girdiğinizden emin olun.");
       return;
     }
 
     setIsBooking(true);
-  setIsBooking(true);
-  try {
-    const result = await bookAppointment({
-      timeSlotId: selectedSlot.id,
-      customerName: trimmedName,
-      customerPhone: phoneDigits,
-      serviceType: trimmedService,
-    });
-    setPnrCode(result.cancellationCode || result.pnrCode || 'KOD-ALINAMADI');
-  } catch (error) {
-    console.error('Randevu oluşturulurken hata:', error);
-    setErrorMessage(
-      extractApiErrorMessage(error, 'Randevu oluşturulamadı. Lütfen tekrar deneyin.')
-    );
-  } finally {
-    setIsBooking(false);
-  }
+    setIsBooking(true);
+    try {
+      const result = await bookAppointment({
+        timeSlotId: selectedSlot.id,
+        customerName: trimmedName,
+        customerPhone: phoneDigits,
+        serviceType: trimmedService,
+      });
+      setPnrCode(result.cancellationCode || result.pnrCode || "KOD-ALINAMADI");
+    } catch (error) {
+      console.error("Randevu oluşturulurken hata:", error);
+      setErrorMessage(
+        extractApiErrorMessage(
+          error,
+          "Randevu oluşturulamadı. Lütfen tekrar deneyin.",
+        ),
+      );
+    } finally {
+      setIsBooking(false);
+    }
   };
 
   const handleCopy = async () => {
     if (pnrCode) {
       await navigator.clipboard.writeText(pnrCode);
       setIsCopied(true);
-      setTimeout(() => setIsCopied(false), 2000); 
+      setTimeout(() => setIsCopied(false), 2000);
     }
   };
 
   const handleResetAndClose = () => {
-    setCustomerName(''); 
-    setCustomerPhone(''); 
-    setServiceType(''); 
+    setCustomerName("");
+    setCustomerPhone("");
+    setServiceType("");
     setPnrCode(null);
     setErrorMessage(null);
     onClose();
@@ -81,9 +89,14 @@ export default function BookingConfirmModal({ isOpen, onClose, selectedSlot, onS
     <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
       <div className="bg-[#F6F5EFFF] flex flex-col md:flex-row gap-8 p-8 w-full max-w-4xl shadow-2xl relative border-4 border-[#1A1A1A]">
         <div className="flex-1">
-          <h3 className="text-3xl font-black uppercase tracking-tighter mb-6 text-[#1A1A1A]">RANDEVU ONAYI</h3>
+          <h3 className="text-3xl font-black uppercase tracking-tighter mb-6 text-[#1A1A1A]">
+            RANDEVU ONAYI
+          </h3>
           <div className="bg-[#1A1A1A] text-white p-4 mb-6 font-bold text-lg tracking-wider">
             [{selectedSlot.slotDate}] • [{selectedSlot.startTime.slice(0, 5)}]
+            {selectedSlot.barber?.name
+              ? ` • [${selectedSlot.barber.name.toUpperCase()}]`
+              : ""}
           </div>
 
           {!pnrCode && (
@@ -96,39 +109,63 @@ export default function BookingConfirmModal({ isOpen, onClose, selectedSlot, onS
               )}
 
               <div>
-                <label className="block text-sm font-bold mb-1 text-[#1A1A1A]">Ad Soyad</label>
-                <input 
-                  type="text" 
-                  placeholder="Adınız" 
-                  value={customerName} 
-                  onChange={(e) => { setCustomerName(e.target.value); setErrorMessage(null); }} 
+                <label className="block text-sm font-bold mb-1 text-[#1A1A1A]">
+                  Ad Soyad
+                </label>
+                <input
+                  type="text"
+                  placeholder="Adınız"
+                  value={customerName}
+                  onChange={(e) => {
+                    setCustomerName(e.target.value);
+                    setErrorMessage(null);
+                  }}
                   className="w-full border border-gray-300 p-3 outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-900"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold mb-1 text-[#1A1A1A]">Telefon</label>
-                <input 
-                  type="tel" 
-                  placeholder="05XX XXX XX XX" 
-                  value={customerPhone} 
-                  onChange={(e) => { setCustomerPhone(e.target.value); setErrorMessage(null); }} 
+                <label className="block text-sm font-bold mb-1 text-[#1A1A1A]">
+                  Telefon
+                </label>
+                <input
+                  type="tel"
+                  placeholder="05XX XXX XX XX"
+                  value={customerPhone}
+                  onChange={(e) => {
+                    setCustomerPhone(e.target.value);
+                    setErrorMessage(null);
+                  }}
                   className="w-full border border-gray-300 p-3 outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-900"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold mb-1 text-[#1A1A1A]">Talep</label>
-                <input 
-                  type="text" 
-                  placeholder="Örn. Saç + Sakal" 
-                  value={serviceType} 
-                  onChange={(e) => { setServiceType(e.target.value); setErrorMessage(null); }} 
+                <label className="block text-sm font-bold mb-1 text-[#1A1A1A]">
+                  Talep
+                </label>
+                <input
+                  type="text"
+                  placeholder="Örn. Saç + Sakal"
+                  value={serviceType}
+                  onChange={(e) => {
+                    setServiceType(e.target.value);
+                    setErrorMessage(null);
+                  }}
                   className="w-full border border-gray-300 p-3 outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-900"
                 />
               </div>
               <div className="flex gap-4 pt-4">
-                <button onClick={handleResetAndClose} className="flex-1 border-2 border-[#1A1A1A] py-3 font-bold text-[#1A1A1A] hover:bg-gray-200 cursor-pointer uppercase">İptal</button>
-                <button onClick={handleBook} disabled={isBooking} className="flex-1 bg-[#1A1A1A] border-2 border-[#1A1A1A] text-white py-3 font-bold hover:bg-black disabled:opacity-50 cursor-pointer uppercase">
-                  {isBooking ? 'Onaylanıyor...' : 'Randevuyu Onayla'}
+                <button
+                  onClick={handleResetAndClose}
+                  className="flex-1 border-2 border-[#1A1A1A] py-3 font-bold text-[#1A1A1A] hover:bg-gray-200 cursor-pointer uppercase"
+                >
+                  İptal
+                </button>
+                <button
+                  onClick={handleBook}
+                  disabled={isBooking}
+                  className="flex-1 bg-[#1A1A1A] border-2 border-[#1A1A1A] text-white py-3 font-bold hover:bg-black disabled:opacity-50 cursor-pointer uppercase"
+                >
+                  {isBooking ? "Onaylanıyor..." : "Randevuyu Onayla"}
                 </button>
               </div>
             </div>
@@ -137,15 +174,30 @@ export default function BookingConfirmModal({ isOpen, onClose, selectedSlot, onS
 
         {pnrCode && (
           <div className="flex-1 border-2 border-[#1A1A1A] p-8 flex flex-col justify-center bg-white">
-            <h4 className="text-xl font-black uppercase tracking-wide mb-2 text-[#1A1A1A]">RANDEVUNUZ OLUŞTURULDU</h4>
-            <p className="text-gray-600 font-medium mb-6">İptal etmek isterseniz kodunuz:</p>
+            <h4 className="text-xl font-black uppercase tracking-wide mb-2 text-[#1A1A1A]">
+              RANDEVUNUZ OLUŞTURULDU
+            </h4>
+            <p className="text-gray-600 font-medium mb-6">
+              İptal etmek isterseniz kodunuz:
+            </p>
             <div className="border-2 border-dashed border-[#1A1A1A] py-6 flex flex-col items-center justify-center">
-              <span className="text-4xl font-black tracking-widest mb-4 text-[#1A1A1A]">[ {pnrCode} ]</span>
-              <button onClick={handleCopy} className={`text-sm font-bold border-2 px-4 py-1 cursor-pointer transition-colors ${isCopied ? 'border-green-600 bg-green-600 text-white' : 'border-[#1A1A1A] text-[#1A1A1A] hover:bg-[#1A1A1A] hover:text-white'}`}>
-                {isCopied ? 'KOPYALANDI ✓' : 'KOPYALA'}
+              <span className="text-4xl font-black tracking-widest mb-4 text-[#1A1A1A]">
+                [ {pnrCode} ]
+              </span>
+              <button
+                onClick={handleCopy}
+                className={`text-sm font-bold border-2 px-4 py-1 cursor-pointer transition-colors ${isCopied ? "border-green-600 bg-green-600 text-white" : "border-[#1A1A1A] text-[#1A1A1A] hover:bg-[#1A1A1A] hover:text-white"}`}
+              >
+                {isCopied ? "KOPYALANDI ✓" : "KOPYALA"}
               </button>
             </div>
-            <button onClick={() => { handleResetAndClose(); onSuccess(); }} className="mt-8 bg-[#1A1A1A] text-white py-3 px-6 font-bold hover:bg-black w-full cursor-pointer uppercase">
+            <button
+              onClick={() => {
+                handleResetAndClose();
+                onSuccess();
+              }}
+              className="mt-8 bg-[#1A1A1A] text-white py-3 px-6 font-bold hover:bg-black w-full cursor-pointer uppercase"
+            >
               ANA SAYFAYA DÖN
             </button>
           </div>
