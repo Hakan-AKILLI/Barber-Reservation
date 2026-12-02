@@ -20,6 +20,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export interface AdminOutletContext {
   adminProfile: AdminProfile;
+  updateShopName: (name: string) => void;
 }
 
 export default function AdminLayout() {
@@ -98,6 +99,10 @@ export default function AdminLayout() {
     navigate(`/${slug}`);
   };
 
+  const updateShopName = (newName: string) => {
+    setAdminProfile((prev) => (prev ? { ...prev, shopName: newName } : prev));
+  };
+
   return (
     <div className="min-h-screen bg-[#F6F5EFFF] text-gray-900 font-sans flex">
       {/* SOL SABİT SIDEBAR */}
@@ -139,7 +144,9 @@ export default function AdminLayout() {
 
       {/* SAĞ DİNAMİK İÇERİK ALANI */}
       <main className="flex-1 min-w-0 p-12 overflow-y-auto">
-        <Outlet context={{ adminProfile } satisfies AdminOutletContext} />
+        <Outlet
+          context={{ adminProfile, updateShopName } satisfies AdminOutletContext}
+        />
       </main>
     </div>
   );

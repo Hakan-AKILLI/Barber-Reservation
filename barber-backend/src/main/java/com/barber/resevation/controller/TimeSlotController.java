@@ -1,6 +1,6 @@
 package com.barber.resevation.controller;
 
-import com.barber.resevation.entity.TimeSlot;
+import com.barber.resevation.dto.TimeSlotResponse;
 import com.barber.resevation.service.TimeSlotService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -21,7 +21,7 @@ public class TimeSlotController {
     private final TimeSlotService timeSlotService;
 
     @GetMapping("/available")
-    public ResponseEntity<List<TimeSlot>> getAvailableSlots(
+    public ResponseEntity<List<TimeSlotResponse>> getAvailableSlots(
             @RequestParam Long shopId,
             @RequestParam Long barberId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {

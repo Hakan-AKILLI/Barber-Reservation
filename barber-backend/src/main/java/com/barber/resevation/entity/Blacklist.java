@@ -5,7 +5,13 @@ import lombok.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "blacklists")
+@Table(
+        name = "blacklists",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_blacklist_shop_phone",
+                columnNames = {"shop_id", "customer_phone"}
+        )
+)
 @Getter
 @Setter
 @NoArgsConstructor

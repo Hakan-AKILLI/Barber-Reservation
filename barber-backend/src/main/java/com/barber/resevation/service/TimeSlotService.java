@@ -1,6 +1,7 @@
 package com.barber.resevation.service;
 
 import com.barber.resevation.dto.CreateTimeSlotRequest;
+import com.barber.resevation.dto.TimeSlotResponse;
 import com.barber.resevation.entity.Barber;
 import com.barber.resevation.entity.Shop;
 import com.barber.resevation.entity.TimeSlot;
@@ -32,7 +33,7 @@ public class TimeSlotService {
     private final BarberRepository barberRepository;
 
     @Transactional(readOnly = true)
-    public List<TimeSlot> getAvailableSlots(Long shopId, Long barberId, LocalDate date) {
+    public List<TimeSlotResponse> getAvailableSlots(Long shopId, Long barberId, LocalDate date) {
         Shop shop = shopRepository.findById(shopId)
                 .orElseThrow(() -> new ResourceNotFoundException("Dükkan bulunamadı!"));
 
@@ -47,24 +48,36 @@ public class TimeSlotService {
             return Collections.emptyList();
         }
 
+        LocalDateTime now = LocalDateTime.now(SHOP_ZONE);
+        LocalDate today = now.toLocalDate();
+        if (date.isBefore(today)) {
+            return Collections.emptyList();
+        }
+        LocalTime nowTime = now.toLocalTime();
+
         return timeSlotRepository
                 .findByShopIdAndBarberIdAndSlotDateAndActiveTrueAndBookedFalseOrderByStartTimeAsc(
-                        shopId, barberId, date);
+                        shopId, barberId, date)
+                .stream()
+                .filter(slot -> !date.equals(today) || !slot.getStartTime().isBefore(nowTime))
+                .map(TimeSlotResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<TimeSlot> getSlotsForAdmin(Long shopId, LocalDate startDate, LocalDate endDate, Long barberId) {
-        if (barberId != null) {
-            return timeSlotRepository
-                    .findByShopIdAndBarberIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
-                            shopId, barberId, startDate, endDate);
-        }
-        return timeSlotRepository
-                .findByShopIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(shopId, startDate, endDate);
+    public List<TimeSlotResponse> getSlotsForAdmin(Long shopId, LocalDate startDate, LocalDate endDate, Long barberId) {
+        List<TimeSlot> slots = (barberId != null)
+                ? timeSlotRepository.findByShopIdAndBarberIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
+                        shopId, barberId, startDate, endDate)
+                : timeSlotRepository.findByShopIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
+                        shopId, startDate, endDate);
+        return slots.stream()
+                .map(TimeSlotResponse::from)
+                .toList();
     }
 
     @Transactional
-    public TimeSlot createSlot(Long shopId, Long barberId, CreateTimeSlotRequest request) {
+    public TimeSlotResponse createSlot(Long shopId, Long barberId, CreateTimeSlotRequest request) {
         if (!request.getEndTime().isAfter(request.getStartTime())) {
             throw new IllegalArgumentException("Bitiş saati, başlangıç saatinden sonra olmalıdır.");
         }
@@ -102,11 +115,11 @@ public class TimeSlotService {
                 .active(true)
                 .build();
 
-        return timeSlotRepository.save(slot);
+        return TimeSlotResponse.from(timeSlotRepository.save(slot));
     }
 
     @Transactional
-    public List<TimeSlot> generateSlots(
+    public List<TimeSlotResponse> generateSlots(
             Long shopId, Long barberId, LocalDate date, LocalTime start, LocalTime end, int duration) {
         if (duration <= 0) {
             throw new IllegalArgumentException("Slot süresi 0'dan büyük olmalıdır.");
@@ -161,12 +174,18 @@ public class TimeSlotService {
             throw new IllegalArgumentException("Belirtilen saat aralığı seçilen slot süresi için yeterli değil.");
         }
 
-        return timeSlotRepository.saveAll(slots);
+        return timeSlotRepository.saveAll(slots)
+                .stream()
+                .map(TimeSlotResponse::from)
+                .toList();
     }
 
     // Tüm aktif çalışanlar için kendi varsayılan saatlerine göre 1..14 günlük otomatik slot üretimi
     @Transactional
     public int generateSlotsForAllActiveBarbers(Long shopId, LocalDate startDate, int days) {
+        if (startDate == null || startDate.isBefore(LocalDate.now(SHOP_ZONE))) {
+            throw new IllegalArgumentException("Başlangıç tarihi bugünden önce olamaz.");
+        }
         if (days < 1 || days > 14) {
             throw new IllegalArgumentException("Gün sayısı 1 ile 14 arasında olmalıdır.");
         }

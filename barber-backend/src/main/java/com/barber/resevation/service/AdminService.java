@@ -10,6 +10,7 @@ import com.barber.resevation.repository.AdminRepository;
 import com.barber.resevation.repository.BlacklistRepository;
 import com.barber.resevation.repository.ShopRepository;
 import com.barber.resevation.security.JwtService;
+import com.barber.resevation.util.PhoneNumberUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -48,27 +49,23 @@ public class AdminService {
         // 3. Kullanıcı adını güncelle
         admin.setUsername(request.getUsername());
 
-        // 4. Yeni şifreyi BCrypt ile şifrele (hash) ve kaydet
+        // 4. Yeni şifreyi BCrypt ile şifrele (hash) ve eski tokenları geçersiz kılmak için tokenVersion artır
         admin.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        admin.setTokenVersion(admin.getSafeTokenVersion() + 1);
 
         adminRepository.save(admin);
 
-        // 5. Kullanıcı adı değişmiş olabileceği için yeni JWT token üretip dön
-        return jwtService.generateToken(admin.getUsername());
+        // 5. Yeni tokenVersion ile yeni JWT token üretip dön
+        return jwtService.generateToken(admin.getUsername(), admin.getSafeTokenVersion());
     }
 
     @Transactional
     public void banCustomer(Long shopId, String phone, String reason) {
-        String normalizedPhone = (phone == null) ? "" : phone.trim();
-        if (normalizedPhone.isEmpty()) {
-            throw new IllegalArgumentException("Telefon numarası boş olamaz.");
-        }
-        if (!normalizedPhone.matches("^(05|5)[0-9]{9}$")) {
-            throw new IllegalArgumentException("Geçerli bir Türkiye cep telefonu giriniz (Örn: 05xxxxxxxxx).");
-        }
+        String normalizedPhone = PhoneNumberUtil.normalizeTurkishMobile(phone);
 
         // 1. Zaten banlı mı diye kontrol et
-        if (blacklistRepository.existsByShopIdAndCustomerPhone(shopId, normalizedPhone)) {
+        if (blacklistRepository.existsByShopIdAndCustomerPhone(shopId, normalizedPhone)
+                || blacklistRepository.existsByShopIdAndCustomerPhone(shopId, normalizedPhone.substring(1))) {
             throw new IllegalArgumentException("Bu numara zaten kara listede.");
         }
 

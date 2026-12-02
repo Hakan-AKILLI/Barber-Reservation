@@ -16,8 +16,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(name = "appointments")
@@ -27,6 +27,10 @@ import java.util.UUID;
 @AllArgsConstructor
 @Builder
 public class Appointment {
+
+    private static final String CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final int CANCELLATION_CODE_LENGTH = 10;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -58,13 +62,19 @@ public class Appointment {
     public void prePersist() {
         this.createdAt = LocalDateTime.now();
         if (this.cancellationCode == null) {
-            this.cancellationCode = UUID.randomUUID()
-                    .toString()
-                    .substring(0, 8);
+            this.cancellationCode = generateCancellationCode();
         }
         if (this.status == null) {
             this.status = "CONFIRMED";
         }
+    }
+
+    private static String generateCancellationCode() {
+        StringBuilder sb = new StringBuilder(CANCELLATION_CODE_LENGTH);
+        for (int i = 0; i < CANCELLATION_CODE_LENGTH; i++) {
+            sb.append(CODE_ALPHABET.charAt(SECURE_RANDOM.nextInt(CODE_ALPHABET.length())));
+        }
+        return sb.toString();
     }
 
     @Builder.Default

@@ -1,14 +1,14 @@
 package com.barber.resevation.controller;
 
 import com.barber.resevation.dto.AdminSecurityUpdateRequest;
+import com.barber.resevation.dto.AppointmentResponse;
 import com.barber.resevation.dto.BarberRequest;
 import com.barber.resevation.dto.BarberResponse;
 import com.barber.resevation.dto.BarberScheduleLeaveRequest;
 import com.barber.resevation.dto.BarberStatusUpdateRequest;
 import com.barber.resevation.dto.BlacklistResponse;
 import com.barber.resevation.dto.CreateTimeSlotRequest;
-import com.barber.resevation.entity.Appointment;
-import com.barber.resevation.entity.TimeSlot;
+import com.barber.resevation.dto.TimeSlotResponse;
 import com.barber.resevation.security.CurrentAdminService;
 import com.barber.resevation.service.AdminService;
 import com.barber.resevation.service.AppointmentService;
@@ -50,7 +50,7 @@ public class AdminController {
     /* --- RANDEVU YÖNETİMİ --- */
 
     @GetMapping("/appointments")
-    public ResponseEntity<List<Appointment>> getDailyAppointments(
+    public ResponseEntity<List<AppointmentResponse>> getDailyAppointments(
             @RequestParam Long shopId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) Long barberId) {
@@ -59,7 +59,7 @@ public class AdminController {
     }
 
     @PatchMapping("/appointments/{id}/status")
-    public ResponseEntity<Appointment> updateAppointmentStatus(
+    public ResponseEntity<AppointmentResponse> updateAppointmentStatus(
             @RequestParam Long shopId,
             @PathVariable Long id,
             @RequestParam String status) {
@@ -70,7 +70,7 @@ public class AdminController {
     }
 
     @GetMapping("/appointments/range")
-    public ResponseEntity<List<Appointment>> getAppointmentsByRange(
+    public ResponseEntity<List<AppointmentResponse>> getAppointmentsByRange(
             @RequestParam Long shopId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
@@ -83,7 +83,7 @@ public class AdminController {
     /* --- SLOT YÖNETİMİ --- */
 
     @PostMapping("/slots")
-    public ResponseEntity<TimeSlot> createSlot(
+    public ResponseEntity<TimeSlotResponse> createSlot(
             @RequestParam Long shopId,
             @RequestParam Long barberId,
             @Valid @RequestBody CreateTimeSlotRequest request) {
@@ -93,7 +93,7 @@ public class AdminController {
 
 
     @PostMapping("/generate")
-    public ResponseEntity<List<TimeSlot>> generateSlots(
+    public ResponseEntity<List<TimeSlotResponse>> generateSlots(
             @RequestParam Long shopId,
             @RequestParam Long barberId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
@@ -104,8 +104,24 @@ public class AdminController {
         return ResponseEntity.ok(timeSlotService.generateSlots(shopId, barberId, date, start, end, duration));
     }
 
+    @PostMapping("/generate-all")
+    public ResponseEntity<Map<String, Object>> generateSlotsForAllBarbers(
+            @RequestParam Long shopId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(defaultValue = "1") int days) {
+        currentAdminService.verifyShopAccess(shopId);
+        int createdCount = timeSlotService.generateSlotsForAllActiveBarbers(shopId, startDate, days);
+        String message = createdCount > 0
+                ? "Tüm aktif çalışanlar için " + createdCount + " adet yeni slot oluşturuldu."
+                : "Belirtilen aralıkta oluşturulacak yeni boş slot bulunamadı.";
+        return ResponseEntity.ok(Map.of(
+                "createdCount", createdCount,
+                "message", message
+        ));
+    }
+
     @GetMapping("/slots")
-    public ResponseEntity<List<TimeSlot>> getAdminSlots(
+    public ResponseEntity<List<TimeSlotResponse>> getAdminSlots(
             @RequestParam Long shopId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
@@ -211,7 +227,7 @@ public class AdminController {
     public ResponseEntity<BarberResponse> updateBarberStatus(
             @PathVariable Long barberId,
             @RequestParam Long shopId,
-            @RequestBody BarberStatusUpdateRequest request) {
+            @Valid @RequestBody BarberStatusUpdateRequest request) {
         currentAdminService.verifyShopAccess(shopId);
         return ResponseEntity.ok(barberService.updateBarberStatus(shopId, barberId, request.isActive()));
     }
@@ -220,7 +236,7 @@ public class AdminController {
     public ResponseEntity<BarberResponse> updateBarberSchedule(
             @PathVariable Long barberId,
             @RequestParam Long shopId,
-            @RequestBody BarberScheduleLeaveRequest request) {
+            @Valid @RequestBody BarberScheduleLeaveRequest request) {
         currentAdminService.verifyShopAccess(shopId);
         return ResponseEntity.ok(barberService.updateScheduleAndLeave(shopId, barberId, request));
     }

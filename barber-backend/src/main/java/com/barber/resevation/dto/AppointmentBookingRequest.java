@@ -20,7 +20,7 @@ public class AppointmentBookingRequest {
     private String customerName;
 
     @NotBlank(message = "Telefon numarası zorunludur")
-    @Pattern(regexp = "^(05|5)[0-9]{9}$", message = "Geçerli bir Türkiye cep telefonu giriniz (Örn: 05xxxxxxxxx)")
+    @Pattern(regexp = "^(\\+?90|0)?[\\s-]*5[0-9\\s-]{9,14}$", message = "Geçerli bir Türkiye cep telefonu giriniz (Örn: 05xxxxxxxxx)")
     @Schema(description = "customerPhone", example = "05386823858")
     private String customerPhone;
 

@@ -39,6 +39,6 @@ export interface TimeSlot {
   endTime: string;
   booked: boolean;
   active: boolean;
-  shop: Shop;
+  shop?: Shop;
   barber?: Barber;
 }

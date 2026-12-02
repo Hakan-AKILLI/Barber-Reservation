@@ -15,6 +15,7 @@ import {
   type Appointment,
 } from "../../services/api";
 import type { AdminOutletContext } from "./AdminLayout";
+import { normalizeTurkishPhone } from "../../utils/phone";
 
 /* -------------------------------------------------------------------------- */
 /*  Tipler                                                                    */
@@ -409,13 +410,21 @@ export default function AdminDashboard() {
     if (!selectedSlotForBooking) return;
 
     const trimmedName = manualName.trim();
-    const phoneDigits = manualPhone.trim().replace(/\D/g, "");
+    const normalizedPhone = normalizeTurkishPhone(manualPhone);
     const trimmedService = manualService.trim();
 
-    if (!trimmedName || !phoneDigits || !trimmedService) {
+    if (!trimmedName || !manualPhone.trim() || !trimmedService) {
       showError(
         "Lütfen ad, telefon ve hizmet alanlarını doldurun.",
         "EKSİK BİLGİ",
+      );
+      return;
+    }
+
+    if (!normalizedPhone) {
+      showError(
+        "Geçerli bir Türkiye cep telefonu giriniz (Örn: 05XX XXX XX XX).",
+        "GEÇERSİZ TELEFON",
       );
       return;
     }
@@ -425,7 +434,7 @@ export default function AdminDashboard() {
       await bookAppointment({
         timeSlotId: selectedSlotForBooking.id,
         customerName: trimmedName,
-        customerPhone: phoneDigits,
+        customerPhone: normalizedPhone,
         serviceType: trimmedService,
       });
 

@@ -11,7 +11,7 @@ import type { AdminOutletContext } from './AdminLayout';
 
 export default function AdminSettings() {
   const { slug } = useParams<{ slug: string }>();
-  const { adminProfile } = useOutletContext<AdminOutletContext>();
+  const { adminProfile, updateShopName } = useOutletContext<AdminOutletContext>();
 
   const [shopId, setShopId] = useState<number>(adminProfile.shopId);
   const [loading, setLoading] = useState(true);
@@ -71,6 +71,7 @@ export default function AdminSettings() {
     e.preventDefault();
     try {
       await updateShopDetails(shopId, { name, phone, address });
+      updateShopName(name.trim());
       showNotification('Dükkan bilgileri başarıyla güncellendi.', 'success');
     } catch (error) {
       console.error(error);

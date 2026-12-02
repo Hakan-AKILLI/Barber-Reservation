@@ -6,34 +6,45 @@ import com.barber.resevation.entity.Shop;
 import com.barber.resevation.repository.AdminRepository;
 import com.barber.resevation.repository.BarberRepository;
 import com.barber.resevation.repository.ShopRepository;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 
+@Slf4j
 @Component
+@ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true")
 public class DataInitializer implements CommandLineRunner {
 
     private final AdminRepository adminRepository;
     private final ShopRepository shopRepository;
     private final BarberRepository barberRepository;
     private final PasswordEncoder passwordEncoder;
+    private final String seedAdminUsername;
+    private final String seedAdminPassword;
 
     public DataInitializer(
             AdminRepository adminRepository,
             ShopRepository shopRepository,
             BarberRepository barberRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            @Value("${app.seed.admin-username:admin}") String seedAdminUsername,
+            @Value("${app.seed.admin-password:12345678}") String seedAdminPassword) {
         this.adminRepository = adminRepository;
         this.shopRepository = shopRepository;
         this.barberRepository = barberRepository;
         this.passwordEncoder = passwordEncoder;
+        this.seedAdminUsername = seedAdminUsername;
+        this.seedAdminPassword = seedAdminPassword;
     }
 
     @Override
-    public void run(String... args) throws Exception {
+    public void run(String... args) {
         // Eğer veritabanında hiç dükkan yoksa ilk dükkanı, admini ve varsayılan çalışanı oluştur
         if (shopRepository.count() == 0) {
 
@@ -46,14 +57,14 @@ public class DataInitializer implements CommandLineRunner {
             shop.setActive(true);
             shopRepository.save(shop);
 
-            // 2. Bu dükkana ait Ana Admini Oluştur
+            // 2. Ana Admini Oluştur
             Admin admin = new Admin();
-            admin.setUsername("admin");
-            admin.setPassword(passwordEncoder.encode("123456"));
+            admin.setUsername(seedAdminUsername);
+            admin.setPassword(passwordEncoder.encode(seedAdminPassword));
             admin.setShop(shop);
             adminRepository.save(admin);
 
-            // 3. Bu dükkana ait varsayılan ilk çalışanı oluştur
+            // 3. İlk çalışanı oluştur
             Barber defaultBarber = Barber.builder()
                     .shop(shop)
                     .name("Baş Berber")
@@ -68,7 +79,7 @@ public class DataInitializer implements CommandLineRunner {
                     .build();
             barberRepository.save(defaultBarber);
 
-            System.out.println("SİSTEM BİLGİSİ: İlk Dükkan, Ana Admin ve Varsayılan Çalışan başarıyla oluşturuldu!");
+            log.info("İlk dükkan, yönetici hesabı ({}) ve varsayılan çalışan oluşturuldu.", seedAdminUsername);
         }
     }
 }

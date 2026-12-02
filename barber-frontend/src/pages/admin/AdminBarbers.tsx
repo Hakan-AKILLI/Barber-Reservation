@@ -154,22 +154,24 @@ export default function AdminBarbers() {
     setIsSavingForm(true);
     setFeedback(null);
     try {
-      const payload = {
+      const basePayload = {
         name: formName.trim(),
         phone: formPhone.trim() || undefined,
         specialty: formSpecialty.trim() || undefined,
-        defaultStartTime: `${formStart}:00`,
-        defaultEndTime: `${formEnd}:00`,
-        defaultSlotDuration: Number(formDuration) || 45,
-        dayOff: (formDayOff || null) as DayOfWeek | null,
       };
 
       if (editingBarber) {
-        await updateBarber(shopId, editingBarber.id, payload);
-        setFeedback({ type: 'success', message: `${payload.name} bilgileri güncellendi.` });
+        await updateBarber(shopId, editingBarber.id, basePayload);
+        setFeedback({ type: 'success', message: `${basePayload.name} bilgileri güncellendi.` });
       } else {
-        await createBarber(shopId, payload);
-        setFeedback({ type: 'success', message: `${payload.name} çalışanlara eklendi.` });
+        await createBarber(shopId, {
+          ...basePayload,
+          defaultStartTime: `${formStart}:00`,
+          defaultEndTime: `${formEnd}:00`,
+          defaultSlotDuration: Number(formDuration) || 45,
+          dayOff: (formDayOff || null) as DayOfWeek | null,
+        });
+        setFeedback({ type: 'success', message: `${basePayload.name} çalışanlara eklendi.` });
       }
 
       setIsFormModalOpen(false);

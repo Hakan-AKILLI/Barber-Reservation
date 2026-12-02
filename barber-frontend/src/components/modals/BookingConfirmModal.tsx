@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { bookAppointment, extractApiErrorMessage } from "../../services/api";
 import type { TimeSlot } from "../../types";
+import { normalizeTurkishPhone } from "../../utils/phone";
 
 interface Props {
   isOpen: boolean;
@@ -38,20 +39,21 @@ export default function BookingConfirmModal({
       return;
     }
 
-    // 2. KONTROL: Telefon numarası kontrolü (En az 10 hane rakam olmalı)
-    const phoneDigits = trimmedPhone.replace(/\D/g, "");
-    if (phoneDigits.length < 10) {
-      setErrorMessage("Telefon numaranızı doğru girdiğinizden emin olun.");
+    // 2. KONTROL: Telefon numarası kontrolü ve normalizasyon
+    const normalizedPhone = normalizeTurkishPhone(trimmedPhone);
+    if (!normalizedPhone) {
+      setErrorMessage(
+        "Geçerli bir Türkiye cep telefonu giriniz (Örn: 05XX XXX XX XX).",
+      );
       return;
     }
 
-    setIsBooking(true);
     setIsBooking(true);
     try {
       const result = await bookAppointment({
         timeSlotId: selectedSlot.id,
         customerName: trimmedName,
-        customerPhone: phoneDigits,
+        customerPhone: normalizedPhone,
         serviceType: trimmedService,
       });
       setPnrCode(result.cancellationCode || result.pnrCode || "KOD-ALINAMADI");

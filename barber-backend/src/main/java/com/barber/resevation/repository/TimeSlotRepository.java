@@ -2,6 +2,7 @@ package com.barber.resevation.repository;
 
 import com.barber.resevation.entity.TimeSlot;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -17,6 +18,7 @@ import java.util.Optional;
 public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
 
     // Müşteri: seçilen dükkan + seçilen ustanın o günkü boş ve aktif saatleri
+    @EntityGraph(attributePaths = "barber")
     List<TimeSlot> findByShopIdAndBarberIdAndSlotDateAndActiveTrueAndBookedFalseOrderByStartTimeAsc(
             Long shopId, Long barberId, LocalDate slotDate);
 
@@ -26,10 +28,12 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
     Optional<TimeSlot> findByIdForUpdate(@Param("id") Long id);
 
     // Admin: dükkanın tüm çalışanlarının tarih aralığındaki slotları
+    @EntityGraph(attributePaths = "barber")
     List<TimeSlot> findByShopIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
             Long shopId, LocalDate startDate, LocalDate endDate);
 
     // Admin: sadece belirli bir çalışanın tarih aralığındaki slotları
+    @EntityGraph(attributePaths = "barber")
     List<TimeSlot> findByShopIdAndBarberIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
             Long shopId, Long barberId, LocalDate startDate, LocalDate endDate);
 
