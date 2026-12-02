@@ -79,4 +79,8 @@ public class Appointment {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "shop_id", nullable = false)
     private Shop shop;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "barber_id", nullable = false)
+    private Barber barber;
 }

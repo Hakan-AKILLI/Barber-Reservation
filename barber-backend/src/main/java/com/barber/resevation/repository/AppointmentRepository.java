@@ -48,5 +48,33 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate);
 
+    // Admin: belirli bir çalışanın günlük randevuları
+    @Query("SELECT a FROM Appointment a WHERE a.shop.id = :shopId AND a.barber.id = :barberId AND a.timeSlot.slotDate = :date ORDER BY a.timeSlot.startTime ASC")
+    List<Appointment> findAppointmentsByShopAndBarberAndDate(
+            @Param("shopId") Long shopId,
+            @Param("barberId") Long barberId,
+            @Param("date") LocalDate date);
+
+    // Admin: belirli bir çalışanın tarih aralığındaki randevuları (Takvim filtresi)
+    @Query("SELECT a FROM Appointment a WHERE a.shop.id = :shopId AND a.barber.id = :barberId AND a.timeSlot.slotDate BETWEEN :startDate AND :endDate ORDER BY a.timeSlot.slotDate ASC, a.timeSlot.startTime ASC")
+    List<Appointment> findAppointmentsByShopAndBarberAndDateRange(
+            @Param("shopId") Long shopId,
+            @Param("barberId") Long barberId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
+    // Çalışan işten ayrılınca iptal edilecek ileri tarihli aktif randevular
+    @Query("SELECT a FROM Appointment a WHERE a.barber.id = :barberId AND a.status = 'CONFIRMED' AND (a.timeSlot.slotDate > :today OR (a.timeSlot.slotDate = :today AND a.timeSlot.startTime >= :nowTime))")
+    List<Appointment> findFutureConfirmedAppointmentsByBarber(
+            @Param("barberId") Long barberId,
+            @Param("today") LocalDate today,
+            @Param("nowTime") LocalTime nowTime);
+
+    // İzin tarih aralığına denk gelen aktif randevular
+    @Query("SELECT a FROM Appointment a WHERE a.barber.id = :barberId AND a.status = 'CONFIRMED' AND a.timeSlot.slotDate BETWEEN :startDate AND :endDate")
+    List<Appointment> findConfirmedAppointmentsByBarberAndDateRange(
+            @Param("barberId") Long barberId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
 
 }

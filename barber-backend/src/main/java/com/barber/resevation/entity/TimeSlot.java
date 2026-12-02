@@ -22,8 +22,8 @@ import java.time.LocalTime;
 @Entity
 @Table(name = "time_slots", uniqueConstraints = {
         @UniqueConstraint(
-                name = "uk_time_slot_shop_date_start",
-                columnNames = {"shop_id", "slot_date", "start_time"}
+                name = "uk_time_slot_barber_date_start",
+                columnNames = {"barber_id", "slot_date", "start_time"}
         )
 })
 @Getter
@@ -55,5 +55,9 @@ public class TimeSlot {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "shop_id", nullable = false)
     private Shop shop;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "barber_id", nullable = false)
+    private Barber barber;
 
 }

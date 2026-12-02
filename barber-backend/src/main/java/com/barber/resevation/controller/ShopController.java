@@ -1,9 +1,11 @@
 package com.barber.resevation.controller;
 
+import com.barber.resevation.dto.BarberResponse;
 import com.barber.resevation.dto.ShopStatusUpdateRequest;
 import com.barber.resevation.dto.ShopUpdateRequest;
 import com.barber.resevation.entity.Shop;
 import com.barber.resevation.security.CurrentAdminService;
+import com.barber.resevation.service.BarberService;
 import com.barber.resevation.service.ShopService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.ResponseEntity;
@@ -15,16 +17,20 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/shops")
 public class ShopController {
 
     private final ShopService shopService;
     private final CurrentAdminService currentAdminService;
+    private final BarberService barberService;
 
-    public ShopController(ShopService shopService, CurrentAdminService currentAdminService) {
+    public ShopController(ShopService shopService, CurrentAdminService currentAdminService, BarberService barberService) {
         this.shopService = shopService;
         this.currentAdminService = currentAdminService;
+        this.barberService= barberService;
     }
 
     @GetMapping("/slug/{slug}")
@@ -46,5 +52,9 @@ public class ShopController {
         currentAdminService.verifyShopAccess(shopId);
         shopService.updateShopStatus(shopId, request.isActive());
         return ResponseEntity.ok("Dükkan durumu güncellendi.");
+    }
+    @GetMapping("/{shopId}/barbers")
+    public ResponseEntity<List<BarberResponse>> getActiveBarbers(@PathVariable Long shopId) {
+        return ResponseEntity.ok(barberService.getActiveBarbersForCustomer(shopId));
     }
 }

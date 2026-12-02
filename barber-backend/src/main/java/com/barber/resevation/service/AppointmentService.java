@@ -2,6 +2,7 @@ package com.barber.resevation.service;
 
 import com.barber.resevation.dto.AppointmentBookingRequest;
 import com.barber.resevation.entity.Appointment;
+import com.barber.resevation.entity.Barber;
 import com.barber.resevation.entity.TimeSlot;
 import com.barber.resevation.exception.ForbiddenOperationException;
 import com.barber.resevation.exception.ResourceNotFoundException;
@@ -36,11 +37,18 @@ public class AppointmentService {
         TimeSlot slot = timeSlotRepository.findByIdForUpdate(request.getTimeSlotId())
                 .orElseThrow(() -> new ResourceNotFoundException("Seçilen saat dilimi bulunamadı."));
 
-        // 2. Dükkan açık mı kontrol et
+        // 2. Dükkan ve çalışan kontrolü
         if (!slot.getShop().isActive()) {
             throw new IllegalStateException("Bu dükkan şu an online randevu alımına kapalıdır.");
         }
 
+        Barber barber = slot.getBarber();
+        if (barber.isDeleted() || !barber.isActive()) {
+            throw new IllegalStateException("Seçilen çalışan şu an randevu alımına kapalıdır.");
+        }
+        if (barber.isOnLeaveOn(slot.getSlotDate())) {
+            throw new IllegalStateException("Seçilen çalışan bu tarihte izinlidir.");
+        }
         // 3. Geçmiş tarih/saat kontrolü
         LocalDateTime slotDateTime = LocalDateTime.of(slot.getSlotDate(), slot.getStartTime());
         if (slotDateTime.isBefore(LocalDateTime.now(SHOP_ZONE))) {
@@ -70,6 +78,7 @@ public class AppointmentService {
 
         Appointment appointment = Appointment.builder()
                 .shop(slot.getShop())
+                .barber(barber)
                 .customerName(request.getCustomerName().trim())
                 .customerPhone(request.getCustomerPhone().trim())
                 .serviceType(request.getServiceType().trim())
@@ -108,12 +117,20 @@ public class AppointmentService {
     }
 
     @Transactional(readOnly = true)
-    public List<Appointment> getDailyAppointments(Long shopId, LocalDate date) {
+    public List<Appointment> getDailyAppointments(Long shopId, LocalDate date, Long barberId) {
+        if (barberId != null) {
+            return appointmentRepository.findAppointmentsByShopAndBarberAndDate(shopId, barberId, date);
+        }
         return appointmentRepository.findAppointmentsByShopAndDate(shopId, date);
     }
 
     @Transactional(readOnly = true)
-    public List<Appointment> getAppointmentsByDateRange(Long shopId, LocalDate startDate, LocalDate endDate) {
+    public List<Appointment> getAppointmentsByDateRange(
+            Long shopId, LocalDate startDate, LocalDate endDate, Long barberId) {
+        if (barberId != null) {
+            return appointmentRepository.findAppointmentsByShopAndBarberAndDateRange(
+                    shopId, barberId, startDate, endDate);
+        }
         return appointmentRepository.findAppointmentsByShopAndDateRange(shopId, startDate, endDate);
     }
 
