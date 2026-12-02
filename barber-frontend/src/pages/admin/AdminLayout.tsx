@@ -78,10 +78,9 @@ export default function AdminLayout() {
 
   const shopName = adminProfile.shopName;
   const basePath = `/${slug}/admin`;
- 
+
   const getFullPath = (item: NavItem) => (item.path ? `${basePath}/${item.path}` : basePath);
- 
-  // Ana sayfa birebir eşleşmeli, diğer sekmeler yol ile başlıyorsa aktif sayılır
+
   const isActive = (item: NavItem) => {
     const fullPath = getFullPath(item);
     if (item.path === '') {
@@ -89,12 +88,12 @@ export default function AdminLayout() {
     }
     return location.pathname.startsWith(fullPath);
   };
- 
+
   const handleLogout = () => {
-    localStorage.removeItem('adminToken'); // Çıkış yaparken token'ı temizle
+    localStorage.removeItem('adminToken');
     navigate(`/${slug}`);
   };
- 
+
   return (
     <div className="min-h-screen bg-[#F6F5EFFF] text-gray-900 font-sans flex">
       {/* SOL SABİT SIDEBAR */}
@@ -102,14 +101,13 @@ export default function AdminLayout() {
         className={`${SIDEBAR_WIDTH} shrink-0 bg-[#1A1A1A] text-white flex flex-col justify-between p-8 border-r border-gray-800`}
       >
         <div>
-          {/* Dinamik Dükkan Adı */}
           <h1
             className="text-2xl font-black tracking-widest uppercase mb-12 truncate"
             title={shopName}
           >
             {shopName}
           </h1>
- 
+
           <nav className="space-y-4 font-bold text-sm tracking-wide">
             {NAV_ITEMS.map((item) => (
               <button
@@ -126,8 +124,7 @@ export default function AdminLayout() {
             ))}
           </nav>
         </div>
- 
-        {/* Çıkış Yap Butonu */}
+
         <button
           onClick={handleLogout}
           className="text-left px-4 py-3 text-red-400 font-bold hover:bg-gray-800 transition cursor-pointer"
@@ -135,7 +132,7 @@ export default function AdminLayout() {
           Çıkış Yap
         </button>
       </aside>
- 
+
       {/* SAĞ DİNAMİK İÇERİK ALANI */}
       <main className="flex-1 min-w-0 p-12 overflow-y-auto">
         <Outlet context={{ adminProfile } satisfies AdminOutletContext} />
@@ -143,4 +140,3 @@ export default function AdminLayout() {
     </div>
   );
 }
- 
