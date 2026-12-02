@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
-import { Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
-import { getCurrentAdmin, type AdminProfile } from '../../services/api';
+import { useState, useEffect } from "react";
+import { Outlet, useNavigate, useLocation, useParams } from "react-router-dom";
+import { getCurrentAdmin, type AdminProfile } from "../../services/api";
 
-const SIDEBAR_WIDTH = 'w-96';
+const SIDEBAR_WIDTH = "w-96";
 
 interface NavItem {
   label: string;
@@ -10,11 +10,12 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: 'Ana Sayfa', path: '' },
-  { label: 'Takvim', path: 'calendar' },
-  { label: 'Çalışma Saatleri', path: 'working-hours' },
-  { label: 'Kara Liste', path: 'blacklist' },
-  { label: 'Ayarlar', path: 'settings' },
+  { label: "Ana Sayfa", path: "" },
+  { label: "Takvim", path: "calendar" },
+  { label: "Çalışma Saatleri", path: "working-hours" },
+  { label: "Çalışanlar", path: "barbers" },
+  { label: "Kara Liste", path: "blacklist" },
+  { label: "Ayarlar", path: "settings" },
 ];
 
 export interface AdminOutletContext {
@@ -30,9 +31,9 @@ export default function AdminLayout() {
   const [checkingAuth, setCheckingAuth] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem('adminToken');
+    const token = localStorage.getItem("adminToken");
     if (!token) {
-      navigate(slug ? `/${slug}` : '/', { replace: true });
+      navigate(slug ? `/${slug}` : "/", { replace: true });
       return;
     }
 
@@ -50,9 +51,9 @@ export default function AdminLayout() {
 
         setAdminProfile(profile);
       } catch {
-        localStorage.removeItem('adminToken');
+        localStorage.removeItem("adminToken");
         if (isMounted) {
-          navigate(slug ? `/${slug}` : '/', { replace: true });
+          navigate(slug ? `/${slug}` : "/", { replace: true });
         }
       } finally {
         if (isMounted) setCheckingAuth(false);
@@ -79,18 +80,21 @@ export default function AdminLayout() {
   const shopName = adminProfile.shopName;
   const basePath = `/${slug}/admin`;
 
-  const getFullPath = (item: NavItem) => (item.path ? `${basePath}/${item.path}` : basePath);
+  const getFullPath = (item: NavItem) =>
+    item.path ? `${basePath}/${item.path}` : basePath;
 
   const isActive = (item: NavItem) => {
     const fullPath = getFullPath(item);
-    if (item.path === '') {
-      return location.pathname === fullPath || location.pathname === `${fullPath}/`;
+    if (item.path === "") {
+      return (
+        location.pathname === fullPath || location.pathname === `${fullPath}/`
+      );
     }
     return location.pathname.startsWith(fullPath);
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('adminToken');
+    localStorage.removeItem("adminToken");
     navigate(`/${slug}`);
   };
 
@@ -115,8 +119,8 @@ export default function AdminLayout() {
                 onClick={() => navigate(getFullPath(item))}
                 className={`w-full text-left px-4 py-3 transition-colors cursor-pointer ${
                   isActive(item)
-                    ? 'bg-[#F6F5EFFF] text-gray-900'
-                    : 'hover:bg-gray-800 text-gray-300'
+                    ? "bg-[#F6F5EFFF] text-gray-900"
+                    : "hover:bg-gray-800 text-gray-300"
                 }`}
               >
                 {item.label}
