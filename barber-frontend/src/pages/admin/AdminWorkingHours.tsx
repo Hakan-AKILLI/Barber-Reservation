@@ -250,7 +250,7 @@ export default function AdminWorkingHours() {
 
   return (
     <div className="max-w-7xl mx-auto relative">
-      <h2 className="text-4xl md:text-5xl font-black tracking-tighter uppercase text-[#1A1A1A] mb-10">
+      <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase text-[#1A1A1A] mb-6 sm:mb-10">
         ÇALIŞMA SAATLERİ
       </h2>
 
@@ -261,9 +261,9 @@ export default function AdminWorkingHours() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
         {/* TEK SLOT OLUŞTUR KARTI */}
-        <div className="bg-white border border-gray-200 p-8 shadow-sm">
+        <div className="bg-white border border-gray-200 p-4 sm:p-8 shadow-sm">
           <h3 className="text-xl font-black uppercase tracking-wider mb-6 text-[#1A1A1A]">
             TEK SLOT OLUŞTUR
           </h3>
@@ -275,7 +275,7 @@ export default function AdminWorkingHours() {
               <select
                 value={singleBarberId}
                 onChange={(e) => setSingleBarberId(e.target.value)}
-                className="w-full border border-gray-300 p-4 outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
+                className="w-full min-w-0 border border-gray-300 p-3 sm:p-4 text-base outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
                 required
               >
                 {activeBarbers.map((b) => (
@@ -294,7 +294,7 @@ export default function AdminWorkingHours() {
                 type="date"
                 value={singleDate}
                 onChange={(e) => setSingleDate(e.target.value)}
-                className="w-full border border-gray-300 p-4 outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
+                className="w-full min-w-0 border border-gray-300 p-3 sm:p-4 text-base outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
                 required
               />
             </div>
@@ -306,7 +306,7 @@ export default function AdminWorkingHours() {
                 type="time"
                 value={singleStart}
                 onChange={(e) => setSingleStart(e.target.value)}
-                className="w-full border border-gray-300 p-4 outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
+                className="w-full min-w-0 border border-gray-300 p-3 sm:p-4 text-base outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
                 required
               />
             </div>
@@ -318,7 +318,7 @@ export default function AdminWorkingHours() {
                 type="time"
                 value={singleEnd}
                 onChange={(e) => setSingleEnd(e.target.value)}
-                className="w-full border border-gray-300 p-4 outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
+                className="w-full min-w-0 border border-gray-300 p-3 sm:p-4 text-base outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
                 required
               />
             </div>
@@ -326,7 +326,7 @@ export default function AdminWorkingHours() {
               <button
                 type="submit"
                 disabled={isSingleLoading || activeBarbers.length === 0}
-                className="bg-[#1A1A1A] text-white px-8 py-4 font-bold hover:bg-black transition-colors disabled:opacity-50 uppercase tracking-wider cursor-pointer"
+                className="w-full sm:w-auto bg-[#1A1A1A] text-white px-8 py-4 font-bold hover:bg-black transition-colors disabled:opacity-50 uppercase tracking-wider cursor-pointer"
               >
                 {isSingleLoading ? "Oluşturuluyor..." : "Slot Oluştur"}
               </button>
@@ -335,7 +335,7 @@ export default function AdminWorkingHours() {
         </div>
 
         {/* ÇOKLU SLOT OLUŞTUR KARTI */}
-        <div className="bg-white border border-gray-200 p-8 shadow-sm">
+        <div className="bg-white border border-gray-200 p-4 sm:p-8 shadow-sm">
           <h3 className="text-xl font-black uppercase tracking-wider mb-6 text-[#1A1A1A]">
             ÇOKLU SLOT OLUŞTUR
           </h3>
@@ -347,7 +347,7 @@ export default function AdminWorkingHours() {
               <select
                 value={multiTarget}
                 onChange={(e) => handleMultiTargetChange(e.target.value)}
-                className="w-full border border-gray-300 p-4 outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
+                className="w-full min-w-0 border border-gray-300 p-3 sm:p-4 text-base outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
               >
                 <option value="ALL">
                   Tüm Aktif Çalışanlar (Kendi Varsayılan Saatlerine Göre)
@@ -369,7 +369,7 @@ export default function AdminWorkingHours() {
                 type="date"
                 value={multiDate}
                 onChange={(e) => handleMultiStartDateChange(e.target.value)}
-                className="w-full border border-gray-300 p-4 outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
+                className="w-full min-w-0 border border-gray-300 p-3 sm:p-4 text-base outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
                 required
               />
             </div>
@@ -385,7 +385,7 @@ export default function AdminWorkingHours() {
                     value={multiEndDate}
                     min={multiDate}
                     onChange={(e) => setMultiEndDate(e.target.value)}
-                    className="w-full border border-gray-300 p-4 outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
+                    className="w-full min-w-0 border border-gray-300 p-3 sm:p-4 text-base outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
                     required
                   />
                 </div>
@@ -405,7 +405,7 @@ export default function AdminWorkingHours() {
                     type="time"
                     value={multiStart}
                     onChange={(e) => setMultiStart(e.target.value)}
-                    className="w-full border border-gray-300 p-4 outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
+                    className="w-full min-w-0 border border-gray-300 p-3 sm:p-4 text-base outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
                     required
                   />
                 </div>
@@ -417,7 +417,7 @@ export default function AdminWorkingHours() {
                     type="time"
                     value={multiEnd}
                     onChange={(e) => setMultiEnd(e.target.value)}
-                    className="w-full border border-gray-300 p-4 outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
+                    className="w-full min-w-0 border border-gray-300 p-3 sm:p-4 text-base outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
                     required
                   />
                 </div>
@@ -431,7 +431,7 @@ export default function AdminWorkingHours() {
                     value={multiDuration}
                     onChange={(e) => setMultiDuration(e.target.value)}
                     placeholder="45"
-                    className="w-full border border-gray-300 p-4 outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
+                    className="w-full min-w-0 border border-gray-300 p-3 sm:p-4 text-base outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
                     required
                   />
                 </div>
@@ -442,7 +442,7 @@ export default function AdminWorkingHours() {
               <button
                 type="submit"
                 disabled={isMultiLoading || activeBarbers.length === 0}
-                className="bg-[#1A1A1A] text-white px-8 py-4 font-bold hover:bg-black transition-colors disabled:opacity-50 uppercase tracking-wider cursor-pointer"
+                className="w-full sm:w-auto bg-[#1A1A1A] text-white px-8 py-4 font-bold hover:bg-black transition-colors disabled:opacity-50 uppercase tracking-wider cursor-pointer"
               >
                 {isMultiLoading ? "Oluşturuluyor..." : "Slotları Oluştur"}
               </button>
@@ -454,7 +454,7 @@ export default function AdminWorkingHours() {
       {/* BİLDİRİM MODALI */}
       {modalConfig.isOpen && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-          <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-8 max-w-md w-full shadow-[8px_8px_0px_0px_rgba(26,26,26,1)] relative">
+          <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-5 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-[4px_4px_0px_0px_rgba(26,26,26,1)] sm:shadow-[8px_8px_0px_0px_rgba(26,26,26,1)] relative">
             <div
               className={`inline-block px-3 py-1 text-xs font-black uppercase tracking-widest text-white mb-4 ${
                 modalConfig.type === "success" ? "bg-[#1A1A1A]" : "bg-red-600"

@@ -245,25 +245,25 @@ export default function AdminCalendar() {
 
   return (
     <div className="max-w-7xl mx-auto relative">
-      <h2 className="text-4xl md:text-5xl font-black tracking-tighter uppercase mb-8 text-[#1A1A1A]">
+      <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase mb-6 sm:mb-8 text-[#1A1A1A]">
         TAKVİM
       </h2>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-8 bg-white border border-gray-200 p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6 sm:mb-8 bg-white border border-gray-200 p-3 sm:p-4 shadow-sm">
         <div className="flex items-center gap-2">
           <button
             onClick={handlePrevMonth}
-            className="w-10 h-10 border-2 border-[#1A1A1A] font-black text-xl hover:bg-[#1A1A1A] hover:text-white transition-colors cursor-pointer"
+            className="w-10 h-10 shrink-0 border-2 border-[#1A1A1A] font-black text-xl hover:bg-[#1A1A1A] hover:text-white transition-colors cursor-pointer"
           >
             ‹
           </button>
           <button
             onClick={handleNextMonth}
-            className="w-10 h-10 border-2 border-[#1A1A1A] font-black text-xl hover:bg-[#1A1A1A] hover:text-white transition-colors cursor-pointer"
+            className="w-10 h-10 shrink-0 border-2 border-[#1A1A1A] font-black text-xl hover:bg-[#1A1A1A] hover:text-white transition-colors cursor-pointer"
           >
             ›
           </button>
-          <span className="text-xl font-black uppercase tracking-wider ml-4 text-[#1A1A1A]">
+          <span className="text-base sm:text-xl font-black uppercase tracking-wider ml-2 sm:ml-4 text-[#1A1A1A]">
             {monthName}
           </span>
         </div>
@@ -305,7 +305,7 @@ export default function AdminCalendar() {
       </div>
 
       <div className="bg-white border border-gray-200 shadow-sm overflow-hidden">
-        <div className="grid grid-cols-7 border-b border-gray-200 bg-[#F5F4EF] text-center font-black text-sm uppercase py-3 text-[#1A1A1A]">
+        <div className="grid grid-cols-7 border-b border-gray-200 bg-[#F5F4EF] text-center font-black text-xs sm:text-sm uppercase py-2 sm:py-3 text-[#1A1A1A]">
           <div>Pzt</div>
           <div>Sal</div>
           <div>Çar</div>
@@ -316,7 +316,7 @@ export default function AdminCalendar() {
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-gray-500 font-bold animate-pulse">
+          <div className="p-8 sm:p-12 text-center text-gray-500 font-bold animate-pulse">
             Takvim verileri yükleniyor...
           </div>
         ) : (
@@ -324,7 +324,7 @@ export default function AdminCalendar() {
             {Array.from({ length: startingOffset }).map((_, i) => (
               <div
                 key={`empty-${i}`}
-                className="min-h-[110px] border-b border-r border-gray-100 bg-gray-50/50"
+                className="min-h-[64px] sm:min-h-[110px] border-b border-r border-gray-100 bg-gray-50/50"
               />
             ))}
 
@@ -351,7 +351,7 @@ export default function AdminCalendar() {
                 <div
                   key={dayNum}
                   onClick={() => handleDayClick(dayNum)}
-                  className={`min-h-[110px] p-2 border-b border-r border-gray-200 cursor-pointer transition-all hover:bg-[#F5F4EF] relative group flex flex-col justify-between ${
+                  className={`min-h-[64px] sm:min-h-[110px] p-1 sm:p-2 border-b border-r border-gray-200 cursor-pointer transition-all hover:bg-[#F5F4EF] relative group flex flex-col justify-between ${
                     isToday
                       ? "bg-[#F5F4EF] ring-2 ring-inset ring-green-600"
                       : "bg-white"
@@ -359,38 +359,52 @@ export default function AdminCalendar() {
                 >
                   <div className="flex justify-between items-start">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-black text-lg text-[#1A1A1A]">
+                      <span className="font-black text-sm sm:text-lg text-[#1A1A1A]">
                         {dayNum}
                       </span>
                       {isToday && (
-                        <span className="text-[11px] font-black uppercase tracking-wider text-green-700">
+                        <span className="hidden sm:inline text-[11px] font-black uppercase tracking-wider text-green-700">
                           Bugün
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="mt-2 flex flex-col items-start gap-1">
+                  <div className="mt-1 sm:mt-2 flex flex-col items-start gap-1">
                     {confirmedCount > 0 && (
-                      <div className="text-[11px] font-bold bg-[#1A1A1A] text-white px-1.5 py-0.5 inline-block">
+                      <div className="hidden md:inline-block text-[11px] font-bold bg-[#1A1A1A] text-white px-1.5 py-0.5">
                         [ {confirmedCount} Randevu ]
                       </div>
                     )}
                     {emptyDaySlots.length > 0 && (
-                      <div className="text-[11px] font-bold border border-dashed border-[#1A1A1A] text-[#1A1A1A] px-1.5 py-0.5 inline-block">
+                      <div className="hidden md:inline-block text-[11px] font-bold border border-dashed border-[#1A1A1A] text-[#1A1A1A] px-1.5 py-0.5">
                         [ {emptyDaySlots.length} Boş Slot ]
                       </div>
                     )}
-                    <div className="flex items-center gap-1.5 pt-1">
+                    {(confirmedCount > 0 || emptyDaySlots.length > 0) && (
+                      <div className="md:hidden flex flex-wrap gap-1">
+                        {confirmedCount > 0 && (
+                          <span className="text-[10px] font-black bg-[#1A1A1A] text-white px-1 py-0.5 leading-none">
+                            {confirmedCount}R
+                          </span>
+                        )}
+                        {emptyDaySlots.length > 0 && (
+                          <span className="text-[10px] font-bold border border-dashed border-[#1A1A1A] text-[#1A1A1A] px-1 py-0.5 leading-none">
+                            {emptyDaySlots.length}B
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <div className="flex items-center gap-1 sm:gap-1.5 pt-0.5 sm:pt-1">
                       {confirmedCount > 0 && (
                         <span
-                          className="w-2.5 h-2.5 rounded-full bg-blue-600"
+                          className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-blue-600"
                           title={`${confirmedCount} Onaylı`}
                         />
                       )}
                       {cancelledCount > 0 && (
                         <span
-                          className="w-2.5 h-2.5 rounded-full bg-red-600"
+                          className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-red-600"
                           title={`${cancelledCount} İptal`}
                         />
                       )}
@@ -405,11 +419,11 @@ export default function AdminCalendar() {
 
       {isDrawerOpen && selectedDateStr && (
         <div className="fixed inset-0 bg-black/50 z-40 flex justify-end backdrop-blur-sm">
-          <div className="bg-white w-full max-w-lg h-full p-8 shadow-2xl overflow-y-auto border-l-4 border-[#1A1A1A] flex flex-col justify-between">
+          <div className="bg-white w-full max-w-lg h-full p-4 sm:p-8 shadow-2xl overflow-y-auto border-l-0 sm:border-l-4 border-[#1A1A1A] flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between pb-6 border-b border-gray-200 mb-6">
-                <div>
-                  <h3 className="text-2xl font-black uppercase tracking-tighter text-[#1A1A1A] flex items-center gap-2">
+              <div className="flex items-center justify-between gap-2 pb-4 sm:pb-6 border-b border-gray-200 mb-5 sm:mb-6">
+                <div className="min-w-0">
+                  <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tighter text-[#1A1A1A] flex items-center gap-2 flex-wrap">
                     <span>{selectedDateStr}</span>
                     {selectedDateStr === todayStr && (
                       <span className="text-xs font-black uppercase tracking-wider text-green-700">
@@ -426,13 +440,13 @@ export default function AdminCalendar() {
                 </div>
                 <button
                   onClick={() => setIsDrawerOpen(false)}
-                  className="w-10 h-10 border-2 border-[#1A1A1A] font-black text-xl hover:bg-black hover:text-white cursor-pointer"
+                  className="w-10 h-10 shrink-0 border-2 border-[#1A1A1A] font-black text-xl hover:bg-black hover:text-white cursor-pointer"
                 >
                   ✕
                 </button>
               </div>
 
-              <div className="mb-6">
+              <div className="mb-4 sm:mb-6">
                 <button
                   onClick={handleNavigateToDashboard}
                   className="w-full bg-blue-600 text-white py-3 font-black uppercase tracking-wider hover:bg-blue-700 cursor-pointer"
@@ -441,7 +455,7 @@ export default function AdminCalendar() {
                 </button>
               </div>
 
-              <div className="mb-6">
+              <div className="mb-5 sm:mb-6">
                 <button
                   onClick={() => setIsConfirmCloseDayOpen(true)}
                   className="w-full py-3 font-bold uppercase tracking-wider border-2 border-red-600 text-red-600 hover:bg-red-600 hover:text-white cursor-pointer transition-colors"
@@ -458,7 +472,7 @@ export default function AdminCalendar() {
                   <select
                     value={quickBarberId}
                     onChange={(e) => setQuickBarberId(e.target.value)}
-                    className="w-full border border-gray-300 p-2 text-sm bg-white font-medium"
+                    className="w-full border border-gray-300 p-2 text-base sm:text-sm bg-white font-medium"
                     required
                   >
                     {barbers
@@ -469,24 +483,24 @@ export default function AdminCalendar() {
                         </option>
                       ))}
                   </select>
-                  <div className="flex gap-2">
+                  <div className="grid grid-cols-2 sm:flex gap-2">
                     <input
                       type="time"
                       value={quickStart}
                       onChange={(e) => setQuickStart(e.target.value)}
-                      className="border border-gray-300 p-2 text-sm bg-white font-medium flex-1"
+                      className="w-full min-w-0 border border-gray-300 p-2 text-base sm:text-sm bg-white font-medium sm:flex-1"
                       required
                     />
                     <input
                       type="time"
                       value={quickEnd}
                       onChange={(e) => setQuickEnd(e.target.value)}
-                      className="border border-gray-300 p-2 text-sm bg-white font-medium flex-1"
+                      className="w-full min-w-0 border border-gray-300 p-2 text-base sm:text-sm bg-white font-medium sm:flex-1"
                       required
                     />
                     <button
                       type="submit"
-                      className="bg-[#1A1A1A] text-white px-4 text-xs font-bold uppercase hover:bg-black cursor-pointer"
+                      className="col-span-2 sm:col-span-1 bg-[#1A1A1A] text-white py-2.5 sm:py-2 px-4 text-xs font-bold uppercase hover:bg-black cursor-pointer"
                     >
                       Ekle
                     </button>
@@ -564,7 +578,7 @@ export default function AdminCalendar() {
       {/* Günü Kapat Onay Modalı */}
       {isConfirmCloseDayOpen && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-          <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-8 max-w-md w-full shadow-[8px_8px_0px_0px_rgba(26,26,26,1)]">
+          <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-5 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-[4px_4px_0px_0px_rgba(26,26,26,1)] sm:shadow-[8px_8px_0px_0px_rgba(26,26,26,1)]">
             <div className="bg-red-100 border-2 border-red-600 p-5 mb-6 text-center">
               <h3 className="text-2xl font-black uppercase tracking-tighter text-red-600 mb-2">
                 GÜNÜ KAPAT
@@ -605,7 +619,7 @@ export default function AdminCalendar() {
       {/* Başarı/Hata Bildirim Modalı */}
       {modalConfig.isOpen && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-          <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-8 max-w-md w-full shadow-[8px_8px_0px_0px_rgba(26,26,26,1)]">
+          <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-5 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-[4px_4px_0px_0px_rgba(26,26,26,1)] sm:shadow-[8px_8px_0px_0px_rgba(26,26,26,1)]">
             <div
               className={`inline-block px-3 py-1 text-xs font-black uppercase tracking-widest text-white mb-4 ${
                 modalConfig.type === "success" ? "bg-[#1A1A1A]" : "bg-red-600"

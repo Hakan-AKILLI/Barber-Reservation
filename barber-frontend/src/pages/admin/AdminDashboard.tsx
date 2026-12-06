@@ -41,7 +41,6 @@ type FeedbackModalState = {
 /* -------------------------------------------------------------------------- */
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-const ACTIVE_STATUSES = ["CONFIRMED"];
 
 const INITIAL_FEEDBACK: FeedbackModalState = {
   isOpen: false,
@@ -123,7 +122,7 @@ function ConfirmModal({
 
   return (
     <ModalOverlay label={title}>
-      <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-8 max-w-md w-full shadow-[8px_8px_0px_0px_rgba(26,26,26,1)]">
+      <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-5 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-[4px_4px_0px_0px_rgba(26,26,26,1)] sm:shadow-[8px_8px_0px_0px_rgba(26,26,26,1)]">
         <div
           className={`border-2 p-4 mb-6 ${
             isDanger
@@ -147,16 +146,16 @@ function ConfirmModal({
           </p>
         </div>
 
-        <div className="flex gap-4">
+        <div className="flex flex-col-reverse sm:flex-row gap-3 sm:gap-4">
           <button
             onClick={onCancel}
-            className="flex-1 border-2 border-[#1A1A1A] bg-white text-[#1A1A1A] py-3 font-bold uppercase tracking-wider hover:bg-gray-100 transition-colors cursor-pointer"
+            className="w-full sm:flex-1 border-2 border-[#1A1A1A] bg-white text-[#1A1A1A] py-3 font-bold uppercase tracking-wider hover:bg-gray-100 transition-colors cursor-pointer"
           >
             {cancelLabel}
           </button>
           <button
             onClick={onConfirm}
-            className={`flex-1 border-2 text-white py-3 font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+            className={`w-full sm:flex-1 border-2 text-white py-3 font-bold uppercase tracking-wider transition-colors cursor-pointer ${
               isDanger
                 ? "border-red-600 bg-red-600 hover:bg-red-700"
                 : "border-[#1A1A1A] bg-[#1A1A1A] hover:bg-black"
@@ -467,14 +466,6 @@ export default function AdminDashboard() {
     [appointments],
   );
 
-  const pendingAppointments = useMemo(
-    () =>
-      appointments.filter((a) =>
-        ACTIVE_STATUSES.includes(a.status?.toUpperCase()),
-      ).length,
-    [appointments],
-  );
-
   const timelineItems: TimelineItem[] = useMemo(
     () =>
       [
@@ -501,8 +492,8 @@ export default function AdminDashboard() {
   return (
     <div className="max-w-7xl mx-auto relative">
       {/* BAŞLIK */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <h2 className="text-4xl md:text-5xl font-black tracking-tighter uppercase text-[#1A1A1A]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase text-[#1A1A1A]">
           RANDEVULAR
         </h2>
 
@@ -518,21 +509,21 @@ export default function AdminDashboard() {
       </div>
 
       {/* İSTATİSTİK KUTULARI */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-        <div className="bg-white border border-gray-200 p-8 shadow-sm flex flex-col justify-center">
-          <p className="text-gray-500 font-bold text-sm mb-2">
+      <div className="grid grid-cols-2 gap-3 sm:gap-6 mb-6 sm:mb-8">
+        <div className="bg-white border border-gray-200 p-4 sm:p-8 shadow-sm flex flex-col justify-center">
+          <p className="text-gray-500 font-bold text-xs sm:text-sm mb-2">
             Seçili Günün Toplam Randevusu
           </p>
-          <span className="text-5xl font-black tracking-widest text-[#1A1A1A]">
+          <span className="text-2xl sm:text-5xl font-black tracking-wider sm:tracking-widest text-[#1A1A1A]">
             [ {totalAppointments} ]
           </span>
         </div>
-        <div className="bg-white border border-gray-200 p-8 shadow-sm flex flex-col justify-center">
-          <p className="text-gray-500 font-bold text-sm mb-2">
-            Aktif Randevular
+        <div className="bg-white border border-gray-200 p-4 sm:p-8 shadow-sm flex flex-col justify-center">
+          <p className="text-gray-500 font-bold text-xs sm:text-sm mb-2">
+            Boş Slotlar
           </p>
-          <span className="text-5xl font-black tracking-widest text-blue-600">
-            [ {pendingAppointments} ]
+          <span className="text-2xl sm:text-5xl font-black tracking-wider sm:tracking-widest text-blue-600">
+            [ {availableSlots.length} ]
           </span>
         </div>
       </div>
@@ -573,12 +564,12 @@ export default function AdminDashboard() {
       )}
 
       {/* ZAMAN ÇİZELGESİ */}
-      <div className="bg-white border border-gray-200 p-8 shadow-sm">
-        <div className="flex items-center justify-between pb-4 border-b border-gray-200 mb-6">
-          <div className="flex items-center gap-3">
+      <div className="bg-white border border-gray-200 p-4 sm:p-8 shadow-sm">
+        <div className="flex items-center justify-between pb-4 border-b border-gray-200 mb-4 sm:mb-6">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <button
               onClick={handlePrevDay}
-              className="w-10 h-10 border-2 border-[#1A1A1A] font-black text-xl hover:bg-[#1A1A1A] hover:text-white transition-colors flex items-center justify-center cursor-pointer"
+              className="w-10 h-10 shrink-0 border-2 border-[#1A1A1A] font-black text-xl hover:bg-[#1A1A1A] hover:text-white transition-colors flex items-center justify-center cursor-pointer"
               title="Önceki Gün"
               aria-label="Önceki Gün"
             >
@@ -586,13 +577,13 @@ export default function AdminDashboard() {
             </button>
             <button
               onClick={handleNextDay}
-              className="w-10 h-10 border-2 border-[#1A1A1A] font-black text-xl hover:bg-[#1A1A1A] hover:text-white transition-colors flex items-center justify-center cursor-pointer"
+              className="w-10 h-10 shrink-0 border-2 border-[#1A1A1A] font-black text-xl hover:bg-[#1A1A1A] hover:text-white transition-colors flex items-center justify-center cursor-pointer"
               title="Sonraki Gün"
               aria-label="Sonraki Gün"
             >
               ›
             </button>
-            <h3 className="text-lg font-bold uppercase tracking-wider text-[#1A1A1A] ml-2">
+            <h3 className="text-sm sm:text-lg font-bold uppercase tracking-wider text-[#1A1A1A] sm:ml-2">
               GÜNLÜK ZAMAN ÇİZELGESİ • {selectedDate}
             </h3>
           </div>
@@ -616,9 +607,9 @@ export default function AdminDashboard() {
             {timelineItems.map((item) => (
               <div
                 key={`${item.kind}-${item.data.id}`}
-                className="flex items-center justify-between py-5 border-b border-gray-100"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-0 py-4 sm:py-5 border-b border-gray-100"
               >
-                <span className="font-black text-lg w-20 text-[#1A1A1A]">
+                <span className="font-black text-base sm:text-lg sm:w-20 shrink-0 text-[#1A1A1A]">
                   {item.startTime}
                 </span>
 
@@ -644,7 +635,7 @@ export default function AdminDashboard() {
       {/* MANUEL RANDEVU EKLEME MODALI */}
       {selectedSlotForBooking && (
         <ModalOverlay label="Manuel Randevu Oluştur">
-          <div className="bg-[#F5F4EF] p-8 w-full max-w-md shadow-2xl relative border-4 border-[#1A1A1A]">
+          <div className="bg-[#F5F4EF] p-5 sm:p-8 w-full max-w-md max-h-[90dvh] overflow-y-auto shadow-[4px_4px_0px_0px_rgba(26,26,26,1)] sm:shadow-[8px_8px_0px_0px_rgba(26,26,26,1)] relative border-4 border-[#1A1A1A]">
             <h3 className="text-2xl font-black uppercase tracking-tighter mb-1 text-[#1A1A1A]">
               MANUEL RANDEVU OLUŞTUR
             </h3>
@@ -751,7 +742,7 @@ export default function AdminDashboard() {
       {/* BİLDİRİM VE HATA MODALI */}
       {feedback.isOpen && (
         <ModalOverlay label={feedback.title}>
-          <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-8 max-w-md w-full shadow-[8px_8px_0px_0px_rgba(26,26,26,1)]">
+          <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-5 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-[4px_4px_0px_0px_rgba(26,26,26,1)] sm:shadow-[8px_8px_0px_0px_rgba(26,26,26,1)]">
             <div
               className={`inline-block px-3 py-1 text-xs font-black uppercase tracking-widest text-white mb-4 ${
                 feedback.type === "success" ? "bg-[#1A1A1A]" : "bg-red-600"
@@ -785,7 +776,7 @@ export default function AdminDashboard() {
 /* -------------------------------------------------------------------------- */
 
 const INPUT_CLASS =
-  "w-full border border-gray-300 p-3 outline-none focus:border-[#1A1A1A] transition-colors bg-white font-medium text-gray-800";
+  "w-full border border-gray-300 p-3 text-base outline-none focus:border-[#1A1A1A] transition-colors bg-white font-medium text-gray-800";
 
 function FormField({
   label,
@@ -819,9 +810,9 @@ function AppointmentRow({ appointment, onCancel, onBan }: AppointmentRowProps) {
     "border-2 font-black text-[10px] md:text-xs px-3 py-2 uppercase tracking-wider transition-colors";
 
   return (
-    <div className="flex-1 bg-[#F5F4EF] border border-transparent p-4 mx-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div>
-        <p className="font-bold text-[#1A1A1A] text-sm mb-1 flex items-center flex-wrap gap-2">
+    <div className="flex-1 bg-[#F5F4EF] border border-transparent p-3 sm:p-4 sm:mx-4 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 min-w-0">
+      <div className="min-w-0">
+        <p className="font-bold text-[#1A1A1A] text-sm mb-1 flex items-center flex-wrap gap-2 break-words">
           <span>
             [{appointment.customerName}] • {appointment.customerPhone}
           </span>
@@ -834,17 +825,17 @@ function AppointmentRow({ appointment, onCancel, onBan }: AppointmentRowProps) {
             {appointment.status}
           </span>
         </p>
-        <p className="text-gray-500 text-xs">
+        <p className="text-gray-500 text-xs break-words">
           {appointment.barber?.name ? `${appointment.barber.name} • ` : ""}
           {appointment.serviceType}
         </p>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-2 mt-3 md:mt-0">
+      <div className="flex flex-wrap sm:flex-row gap-2 mt-1 md:mt-0">
         <button
           onClick={() => onCancel(appointment.id)}
           disabled={isCancelled}
-          className={`${baseButtonClass} ${
+          className={`flex-1 sm:flex-none text-center ${baseButtonClass} ${
             isCancelled
               ? disabledClass
               : "border-red-600 text-red-600 bg-transparent hover:bg-red-600 hover:text-white cursor-pointer"
@@ -857,7 +848,7 @@ function AppointmentRow({ appointment, onCancel, onBan }: AppointmentRowProps) {
         <button
           onClick={() => onBan(appointment.customerPhone)}
           disabled={isCancelled}
-          className={`${baseButtonClass} ${
+          className={`flex-1 sm:flex-none text-center ${baseButtonClass} ${
             isCancelled
               ? disabledClass
               : "border-[#1A1A1A] text-[#1A1A1A] bg-transparent hover:bg-[#1A1A1A] hover:text-white cursor-pointer"
@@ -879,15 +870,15 @@ interface EmptySlotRowProps {
 
 function EmptySlotRow({ slot, onAddAppointment, onDelete }: EmptySlotRowProps) {
   return (
-    <div className="flex-1 mx-4 text-gray-600 font-medium text-sm flex items-center justify-between bg-gray-50/50 p-4 border border-dashed border-gray-200">
-      <div className="flex items-center gap-3 flex-wrap">
+    <div className="flex-1 sm:mx-4 text-gray-600 font-medium text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-gray-50/50 p-3 sm:p-4 border border-dashed border-gray-200 min-w-0">
+      <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
         <span className="text-gray-500 font-bold">
           {slot.barber?.name ? `${slot.barber.name} • ` : ""}Boş Slot
         </span>
 
         <button
           onClick={() => onAddAppointment(slot)}
-          className="bg-[#1A1A1A] text-white px-3 py-1 text-xs font-bold uppercase tracking-wider hover:bg-black transition-colors flex items-center gap-1 cursor-pointer"
+          className="bg-[#1A1A1A] text-white px-3 py-1.5 sm:py-1 text-xs font-bold uppercase tracking-wider hover:bg-black transition-colors flex items-center gap-1 cursor-pointer"
           title="Telefonla Arayan Müşteri İçin Randevu Ekle"
         >
           <span className="text-sm font-black">+</span>
@@ -896,14 +887,14 @@ function EmptySlotRow({ slot, onAddAppointment, onDelete }: EmptySlotRowProps) {
 
         <button
           onClick={() => onDelete(slot.id)}
-          className="border border-red-600 text-red-600 px-3 py-1 text-xs font-bold uppercase tracking-wider hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
+          className="border border-red-600 text-red-600 px-3 py-1.5 sm:py-1 text-xs font-bold uppercase tracking-wider hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
           title="Bu Slotu Sil"
         >
           Slot Sil
         </button>
       </div>
 
-      <span className="text-xs text-gray-400 font-mono">
+      <span className="text-xs text-gray-400 font-mono shrink-0">
         {toHourMinute(slot.startTime)} - {toHourMinute(slot.endTime)}
       </span>
     </div>

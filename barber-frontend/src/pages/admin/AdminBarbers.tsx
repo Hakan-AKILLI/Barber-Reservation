@@ -269,8 +269,8 @@ export default function AdminBarbers() {
   return (
     <div className="max-w-7xl mx-auto">
       {/* BAŞLIK */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <h2 className="text-4xl md:text-5xl font-black tracking-tighter uppercase text-[#1A1A1A]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase text-[#1A1A1A]">
           ÇALIŞANLAR
         </h2>
 
@@ -298,29 +298,29 @@ export default function AdminBarbers() {
       )}
 
       {/* 3 İSTATİSTİK KUTUSU */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-        <div className="bg-white border border-gray-200 p-8 shadow-sm">
-          <p className="text-gray-500 font-bold text-sm mb-2">Aktif Çalışan</p>
-          <span className="text-5xl font-black tracking-widest text-[#1A1A1A]">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-6 mb-6 sm:mb-10">
+        <div className="bg-white border border-gray-200 p-3 sm:p-8 shadow-sm">
+          <p className="text-gray-500 font-bold text-xs sm:text-sm mb-2">Aktif Çalışan</p>
+          <span className="text-xl sm:text-5xl font-black tracking-normal sm:tracking-widest text-[#1A1A1A]">
             [ {stats.activeWorking} ]
           </span>
         </div>
-        <div className="bg-white border border-gray-200 p-8 shadow-sm">
-          <p className="text-gray-500 font-bold text-sm mb-2">Bugün İzinli</p>
-          <span className="text-5xl font-black tracking-widest text-amber-600">
+        <div className="bg-white border border-gray-200 p-3 sm:p-8 shadow-sm">
+          <p className="text-gray-500 font-bold text-xs sm:text-sm mb-2">Bugün İzinli</p>
+          <span className="text-xl sm:text-5xl font-black tracking-normal sm:tracking-widest text-amber-600">
             [ {stats.onLeaveToday} ]
           </span>
         </div>
-        <div className="bg-white border border-gray-200 p-8 shadow-sm">
-          <p className="text-gray-500 font-bold text-sm mb-2">Pasif Çalışan</p>
-          <span className="text-5xl font-black tracking-widest text-gray-400">
+        <div className="bg-white border border-gray-200 p-3 sm:p-8 shadow-sm">
+          <p className="text-gray-500 font-bold text-xs sm:text-sm mb-2">Pasif Çalışan</p>
+          <span className="text-xl sm:text-5xl font-black tracking-normal sm:tracking-widest text-gray-400">
             [ {stats.passive} ]
           </span>
         </div>
       </div>
 
       {/* ÇALIŞAN LİSTESİ */}
-      <div className="bg-white border border-gray-200 p-8 shadow-sm">
+      <div className="bg-white border border-gray-200 p-4 sm:p-8 shadow-sm">
         <h3 className="text-lg font-black uppercase tracking-wider text-[#1A1A1A] pb-4 border-b border-gray-200 mb-6">
           ÇALIŞAN LİSTESİ • {barbers.length} KİŞİ
         </h3>
@@ -341,7 +341,7 @@ export default function AdminBarbers() {
               return (
                 <div
                   key={barber.id}
-                  className={`bg-[#F5F4EF] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
+                  className={`bg-[#F5F4EF] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
                     isOnLeave ? 'border-l-4 border-amber-500' : ''
                   }`}
                 >
@@ -440,7 +440,7 @@ export default function AdminBarbers() {
       {/* ÇALIŞAN EKLE / DÜZENLE MODALI */}
       {isFormModalOpen && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-          <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-8 max-w-md w-full shadow-[8px_8px_0px_0px_rgba(26,26,26,1)]">
+          <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-5 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-[4px_4px_0px_0px_rgba(26,26,26,1)] sm:shadow-[8px_8px_0px_0px_rgba(26,26,26,1)]">
             <h3 className="text-2xl font-black uppercase tracking-tighter mb-6 text-[#1A1A1A]">
               {editingBarber ? 'ÇALIŞAN DÜZENLE' : 'YENİ ÇALIŞAN EKLE'}
             </h3>
@@ -453,7 +453,7 @@ export default function AdminBarbers() {
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="Örn. Armin"
-                  className="w-full border border-gray-300 p-3 bg-white outline-none focus:border-[#1A1A1A]"
+                  className="w-full border border-gray-300 p-3 text-base bg-white outline-none focus:border-[#1A1A1A]"
                   required
                 />
               </div>
@@ -465,7 +465,7 @@ export default function AdminBarbers() {
                   value={formPhone}
                   onChange={(e) => setFormPhone(e.target.value)}
                   placeholder="05XX XXX XX XX"
-                  className="w-full border border-gray-300 p-3 bg-white outline-none focus:border-[#1A1A1A]"
+                  className="w-full border border-gray-300 p-3 text-base bg-white outline-none focus:border-[#1A1A1A]"
                 />
               </div>
 
@@ -476,20 +476,20 @@ export default function AdminBarbers() {
                   value={formSpecialty}
                   onChange={(e) => setFormSpecialty(e.target.value)}
                   placeholder="Örn. Saç / Sakal, Fade"
-                  className="w-full border border-gray-300 p-3 bg-white outline-none focus:border-[#1A1A1A]"
+                  className="w-full border border-gray-300 p-3 text-base bg-white outline-none focus:border-[#1A1A1A]"
                 />
               </div>
 
               {!editingBarber && (
                 <>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold mb-1">Mesai Başlangıç</label>
                       <input
                         type="time"
                         value={formStart}
                         onChange={(e) => setFormStart(e.target.value)}
-                        className="w-full border border-gray-300 p-2.5 bg-white"
+                        className="w-full min-w-0 border border-gray-300 p-2.5 text-base bg-white"
                         required
                       />
                     </div>
@@ -499,13 +499,13 @@ export default function AdminBarbers() {
                         type="time"
                         value={formEnd}
                         onChange={(e) => setFormEnd(e.target.value)}
-                        className="w-full border border-gray-300 p-2.5 bg-white"
+                        className="w-full min-w-0 border border-gray-300 p-2.5 text-base bg-white"
                         required
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold mb-1">Slot Süresi (dk)</label>
                       <input
@@ -513,7 +513,7 @@ export default function AdminBarbers() {
                         min={5}
                         value={formDuration}
                         onChange={(e) => setFormDuration(e.target.value)}
-                        className="w-full border border-gray-300 p-2.5 bg-white"
+                        className="w-full min-w-0 border border-gray-300 p-2.5 text-base bg-white"
                         required
                       />
                     </div>
@@ -522,7 +522,7 @@ export default function AdminBarbers() {
                       <select
                         value={formDayOff}
                         onChange={(e) => setFormDayOff(e.target.value)}
-                        className="w-full border border-gray-300 p-2.5 bg-white"
+                        className="w-full min-w-0 border border-gray-300 p-2.5 text-base bg-white"
                       >
                         <option value="">Yok</option>
                         {DAY_OPTIONS.map((d) => (
@@ -560,8 +560,8 @@ export default function AdminBarbers() {
       {/* SAATLER / İZİN MODALI */}
       {scheduleBarber && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-          <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-8 max-w-lg w-full shadow-[8px_8px_0px_0px_rgba(26,26,26,1)]">
-            <h3 className="text-2xl font-black uppercase tracking-tighter mb-1 text-[#1A1A1A]">
+          <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-5 sm:p-8 max-w-lg w-full max-h-[90dvh] overflow-y-auto shadow-[4px_4px_0px_0px_rgba(26,26,26,1)] sm:shadow-[8px_8px_0px_0px_rgba(26,26,26,1)]">
+            <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tighter mb-1 text-[#1A1A1A]">
               SAATLER & İZİN — {scheduleBarber.name}
             </h3>
             <p className="text-xs font-bold text-gray-500 uppercase mb-6">
@@ -569,14 +569,14 @@ export default function AdminBarbers() {
             </p>
 
             <form onSubmit={handleScheduleFormSubmit} className="space-y-4">
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-bold mb-1">Başlangıç</label>
                   <input
                     type="time"
                     value={schedStart}
                     onChange={(e) => setSchedStart(e.target.value)}
-                    className="w-full border border-gray-300 p-2.5 bg-white"
+                    className="w-full min-w-0 border border-gray-300 p-2.5 text-base bg-white"
                     required
                   />
                 </div>
@@ -586,7 +586,7 @@ export default function AdminBarbers() {
                     type="time"
                     value={schedEnd}
                     onChange={(e) => setSchedEnd(e.target.value)}
-                    className="w-full border border-gray-300 p-2.5 bg-white"
+                    className="w-full min-w-0 border border-gray-300 p-2.5 text-base bg-white"
                     required
                   />
                 </div>
@@ -597,7 +597,7 @@ export default function AdminBarbers() {
                     min={5}
                     value={schedDuration}
                     onChange={(e) => setSchedDuration(e.target.value)}
-                    className="w-full border border-gray-300 p-2.5 bg-white"
+                    className="w-full min-w-0 border border-gray-300 p-2.5 text-base bg-white"
                     required
                   />
                 </div>
@@ -608,7 +608,7 @@ export default function AdminBarbers() {
                 <select
                   value={schedDayOff}
                   onChange={(e) => setSchedDayOff(e.target.value)}
-                  className="w-full border border-gray-300 p-2.5 bg-white"
+                  className="w-full min-w-0 border border-gray-300 p-2.5 text-base bg-white"
                 >
                   <option value="">Yok (Her gün çalışır)</option>
                   {DAY_OPTIONS.map((d) => (
@@ -639,7 +639,7 @@ export default function AdminBarbers() {
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-bold mb-1">İzin Başlangıç</label>
                     <input
@@ -649,7 +649,7 @@ export default function AdminBarbers() {
                         setLeaveStart(e.target.value);
                         setConflictWarning(null);
                       }}
-                      className="w-full border border-gray-300 p-2.5 bg-white"
+                      className="w-full min-w-0 border border-gray-300 p-2.5 text-base bg-white"
                     />
                   </div>
                   <div>
@@ -661,7 +661,7 @@ export default function AdminBarbers() {
                         setLeaveEnd(e.target.value);
                         setConflictWarning(null);
                       }}
-                      className="w-full border border-gray-300 p-2.5 bg-white"
+                      className="w-full min-w-0 border border-gray-300 p-2.5 text-base bg-white"
                     />
                   </div>
                 </div>
@@ -705,7 +705,7 @@ export default function AdminBarbers() {
       {/* SİLME ONAY MODALI */}
       {barberToDelete && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-          <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-8 max-w-md w-full shadow-[8px_8px_0px_0px_rgba(26,26,26,1)]">
+          <div className="bg-[#F5F4EF] border-4 border-[#1A1A1A] p-5 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-[4px_4px_0px_0px_rgba(26,26,26,1)] sm:shadow-[8px_8px_0px_0px_rgba(26,26,26,1)]">
             <div className="bg-red-100 border-2 border-red-600 p-4 mb-6">
               <h3 className="text-2xl font-black uppercase tracking-tighter text-red-600 mb-1">
                 ÇALIŞANI SİL
