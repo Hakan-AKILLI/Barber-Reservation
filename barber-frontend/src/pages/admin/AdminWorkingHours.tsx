@@ -28,7 +28,7 @@ export default function AdminWorkingHours() {
   // Çoklu Slot State'leri
   const [multiTarget, setMultiTarget] = useState<string>("ALL"); // 'ALL' veya barberId
   const [multiDate, setMultiDate] = useState("");
-  const [multiDays, setMultiDays] = useState("1");
+  const [multiEndDate, setMultiEndDate] = useState("");
   const [multiStart, setMultiStart] = useState("10:00");
   const [multiEnd, setMultiEnd] = useState("20:00");
   const [multiDuration, setMultiDuration] = useState("45");
@@ -79,6 +79,13 @@ export default function AdminWorkingHours() {
         setMultiEnd(toHM(selected.defaultEndTime));
         setMultiDuration(String(selected.defaultSlotDuration ?? 45));
       }
+    }
+  };
+
+  const handleMultiStartDateChange = (newStartDate: string) => {
+    setMultiDate(newStartDate);
+    if (multiEndDate && multiEndDate < newStartDate) {
+      setMultiEndDate(newStartDate);
     }
   };
 
@@ -141,12 +148,32 @@ export default function AdminWorkingHours() {
     e.preventDefault();
 
     if (multiTarget === "ALL") {
+      if (!multiDate || !multiEndDate) {
+        setModalConfig({
+          isOpen: true,
+          type: "error",
+          title: "EKSİK TARİH",
+          message: "Lütfen başlangıç ve bitiş tarihlerini seçin.",
+        });
+        return;
+      }
+
+      if (multiEndDate < multiDate) {
+        setModalConfig({
+          isOpen: true,
+          type: "error",
+          title: "GEÇERSİZ TARİH",
+          message: "Bitiş tarihi başlangıç tarihinden önce olamaz.",
+        });
+        return;
+      }
+
       setIsMultiLoading(true);
       try {
         const res = await generateAllBarbersSlots(
           shopId,
           multiDate,
-          Number(multiDays),
+          multiEndDate,
         );
         setModalConfig({
           isOpen: true,
@@ -341,7 +368,7 @@ export default function AdminWorkingHours() {
               <input
                 type="date"
                 value={multiDate}
-                onChange={(e) => setMultiDate(e.target.value)}
+                onChange={(e) => handleMultiStartDateChange(e.target.value)}
                 className="w-full border border-gray-300 p-4 outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
                 required
               />
@@ -351,17 +378,16 @@ export default function AdminWorkingHours() {
               <>
                 <div>
                   <label className="block text-sm font-bold mb-2 text-[#1A1A1A]">
-                    Üretim Kapsamı
+                    Bitiş Günü
                   </label>
-                  <select
-                    value={multiDays}
-                    onChange={(e) => setMultiDays(e.target.value)}
+                  <input
+                    type="date"
+                    value={multiEndDate}
+                    min={multiDate}
+                    onChange={(e) => setMultiEndDate(e.target.value)}
                     className="w-full border border-gray-300 p-4 outline-none focus:border-[#1A1A1A] bg-white font-medium text-gray-800"
-                  >
-                    <option value="1">Sadece Seçili Gün (1 Gün)</option>
-                    <option value="3">Önümüzdeki 3 Gün</option>
-                    <option value="7">Önümüzdeki 7 Gün (Haftalık)</option>
-                  </select>
+                    required
+                  />
                 </div>
                 <p className="text-xs font-medium text-gray-500 bg-[#F5F4EF] p-4 border border-gray-200">
                   Her aktif çalışan için kendi mesai saatleri ve slot süresi

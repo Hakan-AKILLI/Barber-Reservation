@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -56,10 +57,11 @@ public class TimeSlotService {
         LocalTime nowTime = now.toLocalTime();
 
         return timeSlotRepository
-                .findByShopIdAndBarberIdAndSlotDateAndActiveTrueAndBookedFalseOrderByStartTimeAsc(
+                .findByShopIdAndBarberIdAndSlotDateAndActiveTrueOrderByStartTimeAsc(
                         shopId, barberId, date)
                 .stream()
-                .filter(slot -> !date.equals(today) || !slot.getStartTime().isBefore(nowTime))
+                .filter(slot -> !date.equals(today) || !slot.getStartTime()
+                        .isBefore(nowTime))
                 .map(TimeSlotResponse::from)
                 .toList();
     }
@@ -68,9 +70,9 @@ public class TimeSlotService {
     public List<TimeSlotResponse> getSlotsForAdmin(Long shopId, LocalDate startDate, LocalDate endDate, Long barberId) {
         List<TimeSlot> slots = (barberId != null)
                 ? timeSlotRepository.findByShopIdAndBarberIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
-                        shopId, barberId, startDate, endDate)
+                shopId, barberId, startDate, endDate)
                 : timeSlotRepository.findByShopIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
-                        shopId, startDate, endDate);
+                shopId, startDate, endDate);
         return slots.stream()
                 .map(TimeSlotResponse::from)
                 .toList();
@@ -78,10 +80,12 @@ public class TimeSlotService {
 
     @Transactional
     public TimeSlotResponse createSlot(Long shopId, Long barberId, CreateTimeSlotRequest request) {
-        if (!request.getEndTime().isAfter(request.getStartTime())) {
+        if (!request.getEndTime()
+                .isAfter(request.getStartTime())) {
             throw new IllegalArgumentException("Bitiş saati, başlangıç saatinden sonra olmalıdır.");
         }
-        if (LocalDateTime.of(request.getSlotDate(), request.getStartTime()).isBefore(LocalDateTime.now(SHOP_ZONE))) {
+        if (LocalDateTime.of(request.getSlotDate(), request.getStartTime())
+                .isBefore(LocalDateTime.now(SHOP_ZONE))) {
             throw new IllegalArgumentException("Geçmiş tarih veya saate slot oluşturulamaz.");
         }
 
@@ -127,7 +131,8 @@ public class TimeSlotService {
         if (!end.isAfter(start)) {
             throw new IllegalArgumentException("Bitiş saati, başlangıç saatinden sonra olmalıdır.");
         }
-        if (LocalDateTime.of(date, start).isBefore(LocalDateTime.now(SHOP_ZONE))) {
+        if (LocalDateTime.of(date, start)
+                .isBefore(LocalDateTime.now(SHOP_ZONE))) {
             throw new IllegalArgumentException("Geçmiş tarih veya saate slot oluşturulamaz.");
         }
 
@@ -154,7 +159,8 @@ public class TimeSlotService {
         LocalDateTime current = LocalDateTime.of(date, start);
         LocalDateTime endDateTime = LocalDateTime.of(date, end);
 
-        while (!current.plusMinutes(duration).isAfter(endDateTime)) {
+        while (!current.plusMinutes(duration)
+                .isAfter(endDateTime)) {
             LocalDateTime slotEnd = current.plusMinutes(duration);
 
             TimeSlot slot = new TimeSlot();
@@ -182,12 +188,16 @@ public class TimeSlotService {
 
     // Tüm aktif çalışanlar için kendi varsayılan saatlerine göre 1..14 günlük otomatik slot üretimi
     @Transactional
-    public int generateSlotsForAllActiveBarbers(Long shopId, LocalDate startDate, int days) {
+    public int generateSlotsForAllActiveBarbers(Long shopId, LocalDate startDate, LocalDate endDate) {
         if (startDate == null || startDate.isBefore(LocalDate.now(SHOP_ZONE))) {
             throw new IllegalArgumentException("Başlangıç tarihi bugünden önce olamaz.");
         }
-        if (days < 1 || days > 14) {
-            throw new IllegalArgumentException("Gün sayısı 1 ile 14 arasında olmalıdır.");
+        if (endDate == null || endDate.isBefore(startDate)) {
+            throw new IllegalArgumentException("Bitiş tarihi başlangıç tarihinden önce olamaz.");
+        }
+        long totalDays = ChronoUnit.DAYS.between(startDate, endDate) + 1;
+        if (totalDays > 31) {
+            throw new IllegalArgumentException("Tek seferde en fazla 31 günlük slot üretilebilir.");
         }
 
         Shop shop = shopRepository.findById(shopId)
@@ -202,7 +212,7 @@ public class TimeSlotService {
         LocalDateTime now = LocalDateTime.now(SHOP_ZONE);
         List<TimeSlot> toSave = new ArrayList<>();
 
-        for (int i = 0; i < days; i++) {
+        for (int i = 0; i < totalDays; i++) {
             LocalDate date = startDate.plusDays(i);
 
             for (Barber barber : activeBarbers) {
@@ -220,7 +230,8 @@ public class TimeSlotService {
                 LocalDateTime current = LocalDateTime.of(date, start);
                 LocalDateTime endDateTime = LocalDateTime.of(date, end);
 
-                while (!current.plusMinutes(duration).isAfter(endDateTime)) {
+                while (!current.plusMinutes(duration)
+                        .isAfter(endDateTime)) {
                     LocalDateTime slotEnd = current.plusMinutes(duration);
 
                     if (!current.isBefore(now)
@@ -251,7 +262,9 @@ public class TimeSlotService {
         TimeSlot slot = timeSlotRepository.findById(slotId)
                 .orElseThrow(() -> new ResourceNotFoundException("Slot bulunamadı!"));
 
-        if (!slot.getShop().getId().equals(shopId)) {
+        if (!slot.getShop()
+                .getId()
+                .equals(shopId)) {
             throw new ForbiddenOperationException("Bu slot belirtilen dükkana ait değil!");
         }
 

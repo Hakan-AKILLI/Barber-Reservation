@@ -345,10 +345,10 @@ export default function BookingPage() {
             )}
           </div>
 
-          {/* 3. BOŞ SAATLER */}
+          {/* 3. RANDEVU SAATLERİ*/}
           <div className="bg-white border-2 border-[#1A1A1A] p-10 w-full max-w-5xl shadow-[8px_8px_0px_0px_rgba(26,26,26,0.1)]">
             <h3 className="text-2xl font-black uppercase tracking-widest mb-8 text-[#1A1A1A]">
-              BOŞ SAATLER
+              RANDEVU SAATLERİ
             </h3>
 
             {!activeBarber ? (
@@ -365,17 +365,37 @@ export default function BookingPage() {
                 {activeBarber.name} için bu tarihte uygun saat bulunmuyor.
               </p>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
-                {visibleSlots.map((slot) => (
-                  <button
-                    key={slot.id}
-                    onClick={() => setSelectedSlot(slot)}
-                    className="px-6 py-4 border-2 border-[#1A1A1A] text-center font-black text-xl hover:bg-[#1A1A1A] hover:text-white cursor-pointer transition-colors"
-                  >
-                    {slot.startTime.slice(0, 5)}
-                  </button>
-                ))}
-              </div>
+              <>
+                {visibleSlots.every((slot) => slot.booked) && (
+                  <p className="text-gray-500 font-bold text-sm mb-6 uppercase tracking-wider">
+                    {activeBarber.name} için bu tarihteki tüm saatler dolu.
+                  </p>
+                )}
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
+                  {visibleSlots.map((slot) =>
+                    slot.booked ? (
+                      <button
+                        key={slot.id}
+                        type="button"
+                        disabled
+                        title="Bu saat dolu"
+                        className="px-6 py-4 border-2 border-[#1A1A1A] bg-[#1A1A1A] text-white text-center font-black text-xl cursor-not-allowed"
+                      >
+                        {slot.startTime.slice(0, 5)}
+                      </button>
+                    ) : (
+                      <button
+                        key={slot.id}
+                        type="button"
+                        onClick={() => setSelectedSlot(slot)}
+                        className="px-6 py-4 border-2 border-[#1A1A1A] text-center font-black text-xl hover:bg-[#DDD9C8] cursor-pointer transition-colors"
+                      >
+                        {slot.startTime.slice(0, 5)}
+                      </button>
+                    ),
+                  )}
+                </div>
+              </>
             )}
           </div>
         </div>

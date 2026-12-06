@@ -37,6 +37,10 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
     List<TimeSlot> findByShopIdAndBarberIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
             Long shopId, Long barberId, LocalDate startDate, LocalDate endDate);
 
+    @EntityGraph(attributePaths = "barber")
+    List<TimeSlot> findByShopIdAndBarberIdAndSlotDateAndActiveTrueOrderByStartTimeAsc(
+            Long shopId, Long barberId, LocalDate slotDate);
+
     // Çakışma kontrolü (artık barber_id bazında!)
     @Query("SELECT COUNT(t) > 0 FROM TimeSlot t WHERE t.barber.id = :barberId AND t.slotDate = :date AND t.startTime < :endTime AND t.endTime > :startTime")
     boolean existsOverlappingSlot(

@@ -108,9 +108,9 @@ public class AdminController {
     public ResponseEntity<Map<String, Object>> generateSlotsForAllBarbers(
             @RequestParam Long shopId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-            @RequestParam(defaultValue = "1") int days) {
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate){
         currentAdminService.verifyShopAccess(shopId);
-        int createdCount = timeSlotService.generateSlotsForAllActiveBarbers(shopId, startDate, days);
+        int createdCount = timeSlotService.generateSlotsForAllActiveBarbers(shopId, startDate, endDate);
         String message = createdCount > 0
                 ? "Tüm aktif çalışanlar için " + createdCount + " adet yeni slot oluşturuldu."
                 : "Belirtilen aralıkta oluşturulacak yeni boş slot bulunamadı.";

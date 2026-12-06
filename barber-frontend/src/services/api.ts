@@ -185,10 +185,10 @@ export const generateMultipleSlots = async (
 export const generateAllBarbersSlots = async (
   shopId: number,
   startDate: string,
-  days: number = 1,
+  endDate: string,
 ) => {
   const response = await api.post(`/admin/generate-all`, null, {
-    params: { shopId, startDate, days },
+    params: { shopId, startDate, endDate },
   });
   return response.data;
 };
