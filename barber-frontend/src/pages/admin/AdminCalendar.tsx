@@ -63,6 +63,9 @@ export default function AdminCalendar() {
   const firstDayOfWeek = new Date(year, month, 1).getDay();
   const startingOffset = firstDayOfWeek === 0 ? 6 : firstDayOfWeek - 1;
 
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
   const barberIdParam =
     selectedBarberFilter === "ALL" ? undefined : selectedBarberFilter;
   const selectedBarberName =
@@ -342,17 +345,29 @@ export default function AdminCalendar() {
               const cancelledCount = dayApps.filter(
                 (a) => a.status?.toUpperCase() === "CANCELLED",
               ).length;
+              const isToday = formattedDate === todayStr;
 
               return (
                 <div
                   key={dayNum}
                   onClick={() => handleDayClick(dayNum)}
-                  className="min-h-[110px] p-2 border-b border-r border-gray-200 cursor-pointer transition-all hover:bg-[#F5F4EF] relative group flex flex-col justify-between bg-white"
+                  className={`min-h-[110px] p-2 border-b border-r border-gray-200 cursor-pointer transition-all hover:bg-[#F5F4EF] relative group flex flex-col justify-between ${
+                    isToday
+                      ? "bg-[#F5F4EF] ring-2 ring-inset ring-green-600"
+                      : "bg-white"
+                  }`}
                 >
                   <div className="flex justify-between items-start">
-                    <span className="font-black text-lg text-[#1A1A1A]">
-                      {dayNum}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-black text-lg text-[#1A1A1A]">
+                        {dayNum}
+                      </span>
+                      {isToday && (
+                        <span className="text-[11px] font-black uppercase tracking-wider text-green-700">
+                          Bugün
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="mt-2 flex flex-col items-start gap-1">
@@ -394,8 +409,13 @@ export default function AdminCalendar() {
             <div>
               <div className="flex items-center justify-between pb-6 border-b border-gray-200 mb-6">
                 <div>
-                  <h3 className="text-2xl font-black uppercase tracking-tighter text-[#1A1A1A]">
-                    {selectedDateStr}
+                  <h3 className="text-2xl font-black uppercase tracking-tighter text-[#1A1A1A] flex items-center gap-2">
+                    <span>{selectedDateStr}</span>
+                    {selectedDateStr === todayStr && (
+                      <span className="text-xs font-black uppercase tracking-wider text-green-700">
+                        Bugün
+                      </span>
+                    )}
                   </h3>
                   <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mt-1">
                     {selectedBarberName

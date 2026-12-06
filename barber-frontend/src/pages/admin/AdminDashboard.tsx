@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode, SyntheticEvent } from "react";
-import { useOutletContext, useSearchParams } from "react-router-dom";
+import {
+  useNavigate,
+  useOutletContext,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import type { Barber, TimeSlot } from "../../types";
 import {
   getAdminAppointments,
@@ -10,7 +15,6 @@ import {
   updateAppointmentStatus,
   bookAppointment,
   deleteSlot,
-  createSingleSlot,
   extractApiErrorMessage,
   type Appointment,
 } from "../../services/api";
@@ -173,6 +177,8 @@ function ConfirmModal({
 export default function AdminDashboard() {
   const { adminProfile } = useOutletContext<AdminOutletContext>();
   const shopId = adminProfile.shopId;
+  const navigate = useNavigate();
+  const { slug } = useParams<{ slug: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
 
   /* ----------------------------- Veri State'leri ---------------------------- */
@@ -212,12 +218,6 @@ export default function AdminDashboard() {
   const [manualService, setManualService] = useState("");
   const [isManualBooking, setIsManualBooking] = useState(false);
 
-  const [isSlotModalOpen, setIsSlotModalOpen] = useState(false);
-  const [quickBarberId, setQuickBarberId] = useState("");
-  const [quickStart, setQuickStart] = useState("");
-  const [quickEnd, setQuickEnd] = useState("");
-  const [isQuickSlotLoading, setIsQuickSlotLoading] = useState(false);
-
   const [appointmentToCancel, setAppointmentToCancel] = useState<number | null>(
     null,
   );
@@ -248,12 +248,6 @@ export default function AdminDashboard() {
     setManualService("");
   };
 
-  const resetQuickSlotForm = () => {
-    setIsSlotModalOpen(false);
-    setQuickStart("");
-    setQuickEnd("");
-  };
-
   /* ------------------------- Escape ile modal kapatma ------------------------ */
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -272,10 +266,6 @@ export default function AdminDashboard() {
         setManualName("");
         setManualPhone("");
         setManualService("");
-      } else if (isSlotModalOpen) {
-        setIsSlotModalOpen(false);
-        setQuickStart("");
-        setQuickEnd("");
       }
     };
 
@@ -287,7 +277,6 @@ export default function AdminDashboard() {
     slotToDeleteId,
     customerToBanPhone,
     selectedSlotForBooking,
-    isSlotModalOpen,
   ]);
 
   /* ------------------------ 1. Çalışanları çekme ----------------------------- */
@@ -299,8 +288,6 @@ export default function AdminDashboard() {
         const list = await getAdminBarbers(shopId);
         if (!isMounted) return;
         setBarbers(list);
-        const firstActive = list.find((b) => b.active);
-        if (firstActive) setQuickBarberId(String(firstActive.id));
       } catch (error) {
         console.error("Çalışanlar çekilemedi:", error);
       }
@@ -453,43 +440,6 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleQuickSlotSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    if (!quickBarberId) {
-      showError("Lütfen bir çalışan seçin.", "EKSİK BİLGİ");
-      return;
-    }
-    if (!quickStart || !quickEnd) {
-      showError("Lütfen başlangıç ve bitiş saatlerini seçin.", "EKSİK BİLGİ");
-      return;
-    }
-    if (quickEnd <= quickStart) {
-      showError(
-        "Bitiş saati, başlangıç saatinden sonra olmalıdır.",
-        "GEÇERSİZ SAAT",
-      );
-      return;
-    }
-
-    setIsQuickSlotLoading(true);
-    try {
-      await createSingleSlot(shopId, Number(quickBarberId), {
-        slotDate: selectedDate,
-        startTime: `${quickStart}:00`,
-        endTime: `${quickEnd}:00`,
-      });
-
-      resetQuickSlotForm();
-      triggerRefresh();
-    } catch (error) {
-      console.error("Slot oluşturulurken hata:", error);
-      showError(extractApiErrorMessage(error, "Slot oluşturulamadı."));
-    } finally {
-      setIsQuickSlotLoading(false);
-    }
-  };
-
   const handleDeleteSlotClick = (slotId: number) => setSlotToDeleteId(slotId);
 
   const executeDeleteSlot = async () => {
@@ -557,12 +507,9 @@ export default function AdminDashboard() {
         </h2>
 
         <button
-          onClick={() => {
-            if (selectedBarberFilter !== "ALL") {
-              setQuickBarberId(String(selectedBarberFilter));
-            }
-            setIsSlotModalOpen(true);
-          }}
+          onClick={() =>
+            navigate(`/${slug || adminProfile.shopSlug}/admin/working-hours`)
+          }
           className="bg-[#1A1A1A] text-white px-5 py-3 font-bold uppercase tracking-wider hover:bg-black transition-colors self-start sm:self-auto flex items-center gap-2 cursor-pointer"
         >
           <span className="text-xl font-black">+</span>
@@ -758,82 +705,6 @@ export default function AdminDashboard() {
                   className="flex-1 bg-[#1A1A1A] border-2 border-[#1A1A1A] text-white py-3 font-bold hover:bg-black transition-colors disabled:opacity-50 uppercase tracking-wider cursor-pointer"
                 >
                   {isManualBooking ? "Kaydediliyor..." : "Kaydet"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </ModalOverlay>
-      )}
-
-      {/* TEK SLOT OLUŞTURMA MODALI */}
-      {isSlotModalOpen && (
-        <ModalOverlay label="Tek Slot Oluştur">
-          <div className="bg-[#F5F4EF] p-8 w-full max-w-md shadow-2xl relative border-4 border-[#1A1A1A]">
-            <h3 className="text-2xl font-black uppercase tracking-tighter mb-6 text-[#1A1A1A]">
-              TEK SLOT OLUŞTUR
-            </h3>
-
-            <form onSubmit={handleQuickSlotSubmit} className="space-y-4">
-              <FormField label="Çalışan">
-                <select
-                  value={quickBarberId}
-                  onChange={(e) => setQuickBarberId(e.target.value)}
-                  className={INPUT_CLASS}
-                  required
-                >
-                  {barbers
-                    .filter((b) => b.active)
-                    .map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                </select>
-              </FormField>
-
-              <FormField label="Gün">
-                <input
-                  type="date"
-                  value={selectedDate}
-                  disabled
-                  className="w-full border border-gray-300 p-3 bg-gray-200 font-bold text-gray-700 cursor-not-allowed"
-                />
-              </FormField>
-
-              <FormField label="Başlangıç Saati">
-                <input
-                  type="time"
-                  value={quickStart}
-                  onChange={(e) => setQuickStart(e.target.value)}
-                  className={INPUT_CLASS}
-                  required
-                />
-              </FormField>
-
-              <FormField label="Bitiş Saati">
-                <input
-                  type="time"
-                  value={quickEnd}
-                  onChange={(e) => setQuickEnd(e.target.value)}
-                  className={INPUT_CLASS}
-                  required
-                />
-              </FormField>
-
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={resetQuickSlotForm}
-                  className="flex-1 border-2 border-[#1A1A1A] py-3 font-bold text-[#1A1A1A] hover:bg-gray-200 transition-colors uppercase tracking-wider cursor-pointer"
-                >
-                  İptal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isQuickSlotLoading}
-                  className="flex-1 bg-[#1A1A1A] border-2 border-[#1A1A1A] text-white py-3 font-bold hover:bg-black transition-colors disabled:opacity-50 uppercase tracking-wider cursor-pointer"
-                >
-                  {isQuickSlotLoading ? "Oluşturuluyor..." : "Slot Oluştur"}
                 </button>
               </div>
             </form>

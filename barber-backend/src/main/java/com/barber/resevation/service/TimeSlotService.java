@@ -21,7 +21,9 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -186,7 +188,7 @@ public class TimeSlotService {
                 .toList();
     }
 
-    // Tüm aktif çalışanlar için kendi varsayılan saatlerine göre 1..14 günlük otomatik slot üretimi
+    // Tüm aktif çalışanlar için kendi varsayılan saatlerine göre startDate..endDate arasında otomatik slot üretimi
     @Transactional
     public int generateSlotsForAllActiveBarbers(Long shopId, LocalDate startDate, LocalDate endDate) {
         if (startDate == null || startDate.isBefore(LocalDate.now(SHOP_ZONE))) {
@@ -195,6 +197,7 @@ public class TimeSlotService {
         if (endDate == null || endDate.isBefore(startDate)) {
             throw new IllegalArgumentException("Bitiş tarihi başlangıç tarihinden önce olamaz.");
         }
+
         long totalDays = ChronoUnit.DAYS.between(startDate, endDate) + 1;
         if (totalDays > 31) {
             throw new IllegalArgumentException("Tek seferde en fazla 31 günlük slot üretilebilir.");
@@ -207,6 +210,19 @@ public class TimeSlotService {
                 .findByShopIdAndActiveTrueAndDeletedFalseOrderByIdAsc(shopId);
         if (activeBarbers.isEmpty()) {
             throw new IllegalArgumentException("Slot üretilecek aktif çalışan bulunamadı.");
+        }
+
+        // Tüm tarih aralığındaki mevcut slotları TEK sorguda çek ve bellekte grupla
+        List<TimeSlot> existingSlots = timeSlotRepository
+                .findByShopIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(shopId, startDate, endDate);
+
+        Map<Long, Map<LocalDate, List<TimeSlot>>> existingByBarberAndDate = new HashMap<>();
+        for (TimeSlot existing : existingSlots) {
+            existingByBarberAndDate
+                    .computeIfAbsent(existing.getBarber()
+                            .getId(), k -> new HashMap<>())
+                    .computeIfAbsent(existing.getSlotDate(), k -> new ArrayList<>())
+                    .add(existing);
         }
 
         LocalDateTime now = LocalDateTime.now(SHOP_ZONE);
@@ -222,10 +238,15 @@ public class TimeSlotService {
 
                 LocalTime start = barber.getDefaultStartTime();
                 LocalTime end = barber.getDefaultEndTime();
-                int duration = barber.getDefaultSlotDuration();
+                Integer durationObj = barber.getDefaultSlotDuration();
+                int duration = (durationObj != null) ? durationObj : 0;
                 if (start == null || end == null || !end.isAfter(start) || duration <= 0) {
                     continue;
                 }
+
+                List<TimeSlot> daySlots = existingByBarberAndDate
+                        .getOrDefault(barber.getId(), Collections.emptyMap())
+                        .getOrDefault(date, Collections.emptyList());
 
                 LocalDateTime current = LocalDateTime.of(date, start);
                 LocalDateTime endDateTime = LocalDateTime.of(date, end);
@@ -233,16 +254,24 @@ public class TimeSlotService {
                 while (!current.plusMinutes(duration)
                         .isAfter(endDateTime)) {
                     LocalDateTime slotEnd = current.plusMinutes(duration);
+                    LocalTime slotStartTime = current.toLocalTime();
+                    LocalTime slotEndTime = slotEnd.toLocalTime();
 
-                    if (!current.isBefore(now)
-                            && !timeSlotRepository.existsOverlappingSlot(
-                            barber.getId(), date, current.toLocalTime(), slotEnd.toLocalTime())) {
+                    boolean overlaps = daySlots.stream()
+                            .anyMatch(
+                                    existing -> existing.getStartTime()
+                                            .isBefore(slotEndTime)
+                                            && existing.getEndTime()
+                                            .isAfter(slotStartTime)
+                            );
+
+                    if (!current.isBefore(now) && !overlaps) {
                         toSave.add(TimeSlot.builder()
                                 .shop(shop)
                                 .barber(barber)
                                 .slotDate(date)
-                                .startTime(current.toLocalTime())
-                                .endTime(slotEnd.toLocalTime())
+                                .startTime(slotStartTime)
+                                .endTime(slotEndTime)
                                 .active(true)
                                 .booked(false)
                                 .build());
@@ -253,7 +282,9 @@ public class TimeSlotService {
             }
         }
 
-        timeSlotRepository.saveAll(toSave);
+        if (!toSave.isEmpty()) {
+            timeSlotRepository.saveAll(toSave);
+        }
         return toSave.size();
     }
 
