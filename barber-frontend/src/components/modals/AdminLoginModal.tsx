@@ -46,8 +46,8 @@ export default function AdminLoginModal({ isOpen, onClose, slug }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-      <div className="bg-[#F6F5EFFF] p-8 w-full max-w-md shadow-2xl relative border-2 border-[#1A1A1A]">
+    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-3 sm:p-4">
+      <div className="bg-[#F6F5EFFF] p-5 sm:p-8 w-full max-w-md max-h-[90dvh] overflow-y-auto shadow-2xl relative border-2 border-[#1A1A1A]">
         <h3 className="text-2xl font-black uppercase tracking-tighter mb-2">
           BERBER GİRİŞİ
         </h3>
@@ -67,7 +67,7 @@ export default function AdminLoginModal({ isOpen, onClose, slug }: Props) {
                 setAdminUsername(e.target.value);
                 setLoginError(false);
               }}
-              className={`w-full border p-3 outline-none transition-colors bg-white ${
+              className={`w-full border p-3 text-base outline-none transition-colors bg-white ${
                 loginError
                   ? "border-red-600 border-2"
                   : "border-gray-300 focus:border-[#1A1A1A]"
@@ -84,7 +84,7 @@ export default function AdminLoginModal({ isOpen, onClose, slug }: Props) {
                 setAdminPassword(e.target.value);
                 setLoginError(false);
               }}
-              className={`w-full border p-3 outline-none transition-colors bg-white ${
+              className={`w-full border p-3 text-base outline-none transition-colors bg-white ${
                 loginError
                   ? "border-red-600 border-2"
                   : "border-gray-300 focus:border-[#1A1A1A]"
@@ -96,18 +96,18 @@ export default function AdminLoginModal({ isOpen, onClose, slug }: Props) {
               </p>
             )}
           </div>
-          <div className="flex gap-4 pt-4">
+          <div className="flex gap-3 sm:gap-4 pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 border-2 border-[#1A1A1A] py-3 font-bold text-[#1A1A1A] hover:bg-gray-200 transition-colors cursor-pointer"
+              className="flex-1 border-2 border-[#1A1A1A] py-3 text-sm sm:text-base font-bold text-[#1A1A1A] hover:bg-gray-200 transition-colors cursor-pointer"
             >
               İptal
             </button>
             <button
               type="submit"
               disabled={isLoggingIn}
-              className="flex-1 bg-[#1A1A1A] border-2 border-[#1A1A1A] text-white py-3 font-bold hover:bg-black transition-colors disabled:opacity-50 cursor-pointer"
+              className="flex-1 bg-[#1A1A1A] border-2 border-[#1A1A1A] text-white py-3 text-sm sm:text-base font-bold hover:bg-black transition-colors disabled:opacity-50 cursor-pointer"
             >
               {isLoggingIn ? "Giriş Yapılıyor..." : "Giriş Yap"}
             </button>

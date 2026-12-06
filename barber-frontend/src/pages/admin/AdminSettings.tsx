@@ -128,17 +128,17 @@ export default function AdminSettings() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto relative min-h-screen">
-      <div className="flex items-center justify-between mb-8">
-        <h2 className="text-4xl md:text-5xl font-black tracking-tighter uppercase text-[#1A1A1A]">
+    <div className="max-w-7xl mx-auto relative">
+      <div className="flex items-center justify-between mb-6 sm:mb-8">
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase text-[#1A1A1A]">
           AYARLAR
         </h2>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
         {/* SOL KOLON: Dükkan Bilgileri & Sistem Durumu */}
-        <div className="space-y-8">
-          <div className="bg-white border border-gray-200 p-8 shadow-sm">
+        <div className="space-y-6 sm:space-y-8">
+          <div className="bg-white border border-gray-200 p-4 sm:p-8 shadow-sm">
             <h3 className="text-xl font-black uppercase tracking-wider mb-2 text-[#1A1A1A]">
               Görünürlük Durumu
             </h3>
@@ -146,10 +146,10 @@ export default function AdminSettings() {
               Dükkanı geçici olarak randevuya kapatabilirsiniz (Tatil, tadilat vb. durumlar için).
             </p>
 
-            <div className="flex items-center justify-between bg-[#F5F4EF] p-4 border border-gray-200">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F4EF] p-4 border border-gray-200">
               <div>
                 <span
-                  className={`font-black text-lg uppercase tracking-widest ${
+                  className={`font-black text-base sm:text-lg uppercase tracking-widest ${
                     isActive ? 'text-green-600' : 'text-red-600'
                   }`}
                 >
@@ -158,7 +158,7 @@ export default function AdminSettings() {
               </div>
               <button
                 onClick={handleToggleActive}
-                className={`px-6 py-2 font-bold uppercase tracking-wider border-2 cursor-pointer transition-colors ${
+                className={`w-full sm:w-auto px-5 sm:px-6 py-2.5 sm:py-2 font-bold uppercase tracking-wider border-2 cursor-pointer transition-colors ${
                   isActive
                     ? 'border-red-600 text-red-600 hover:bg-red-600 hover:text-white'
                     : 'border-green-600 text-green-600 hover:bg-green-600 hover:text-white'
@@ -169,7 +169,7 @@ export default function AdminSettings() {
             </div>
           </div>
 
-          <div className="bg-white border border-gray-200 p-8 shadow-sm">
+          <div className="bg-white border border-gray-200 p-4 sm:p-8 shadow-sm">
             <h3 className="text-xl font-black uppercase tracking-wider mb-6 text-[#1A1A1A]">
               Dükkan Profili
             </h3>
@@ -182,7 +182,7 @@ export default function AdminSettings() {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full border border-gray-300 p-3 outline-none focus:border-[#1A1A1A] transition-colors bg-gray-50 font-medium"
+                  className="w-full border border-gray-300 p-3 text-base outline-none focus:border-[#1A1A1A] transition-colors bg-gray-50 font-medium"
                   required
                 />
               </div>
@@ -194,7 +194,7 @@ export default function AdminSettings() {
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full border border-gray-300 p-3 outline-none focus:border-[#1A1A1A] transition-colors bg-gray-50 font-medium"
+                  className="w-full border border-gray-300 p-3 text-base outline-none focus:border-[#1A1A1A] transition-colors bg-gray-50 font-medium"
                   required
                 />
               </div>
@@ -206,7 +206,7 @@ export default function AdminSettings() {
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   rows={3}
-                  className="w-full border border-gray-300 p-3 outline-none focus:border-[#1A1A1A] transition-colors bg-gray-50 resize-none font-medium"
+                  className="w-full border border-gray-300 p-3 text-base outline-none focus:border-[#1A1A1A] transition-colors bg-gray-50 resize-none font-medium"
                   required
                 />
               </div>
@@ -221,8 +221,8 @@ export default function AdminSettings() {
         </div>
 
         {/* SAĞ KOLON: Güvenlik */}
-        <div className="space-y-8">
-          <div className="bg-white border border-gray-200 p-8 shadow-sm">
+        <div className="space-y-6 sm:space-y-8">
+          <div className="bg-white border border-gray-200 p-4 sm:p-8 shadow-sm">
             <h3 className="text-xl font-black uppercase tracking-wider mb-2 text-[#1A1A1A]">
               Güvenlik
             </h3>
@@ -239,7 +239,7 @@ export default function AdminSettings() {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full border border-gray-300 p-3 outline-none focus:border-[#1A1A1A] transition-colors bg-gray-50 font-medium"
+                  className="w-full border border-gray-300 p-3 text-base outline-none focus:border-[#1A1A1A] transition-colors bg-gray-50 font-medium"
                   required
                 />
               </div>
@@ -251,7 +251,7 @@ export default function AdminSettings() {
                   type="password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full border border-gray-300 p-3 outline-none focus:border-[#1A1A1A] transition-colors bg-gray-50 font-medium"
+                  className="w-full border border-gray-300 p-3 text-base outline-none focus:border-[#1A1A1A] transition-colors bg-gray-50 font-medium"
                   required
                 />
               </div>
@@ -263,7 +263,7 @@ export default function AdminSettings() {
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full border border-gray-300 p-3 outline-none focus:border-[#1A1A1A] transition-colors bg-gray-50 font-medium"
+                  className="w-full border border-gray-300 p-3 text-base outline-none focus:border-[#1A1A1A] transition-colors bg-gray-50 font-medium"
                   required
                 />
               </div>
@@ -281,7 +281,7 @@ export default function AdminSettings() {
       {/* ORTALANMIŞ BRUTALIST MODAL BİLDİRİMİ */}
       {notification && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-[#F5F4EF] w-full max-w-md p-8 shadow-2xl relative border-4 border-[#1A1A1A]">
+          <div className="bg-[#F5F4EF] w-full max-w-md max-h-[90dvh] overflow-y-auto p-5 sm:p-8 shadow-2xl relative border-4 border-[#1A1A1A]">
             <h3
               className={`text-2xl font-black uppercase tracking-tighter mb-2 ${
                 notification.type === 'success' ? 'text-green-600' : 'text-red-600'

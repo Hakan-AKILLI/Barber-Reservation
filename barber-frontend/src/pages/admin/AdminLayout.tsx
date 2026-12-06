@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Outlet, useNavigate, useLocation, useParams } from "react-router-dom";
 import { getCurrentAdmin, type AdminProfile } from "../../services/api";
 
-const SIDEBAR_WIDTH = "w-96";
+const SIDEBAR_WIDTH = "lg:w-96";
 
 interface NavItem {
   label: string;
@@ -30,6 +30,7 @@ export default function AdminLayout() {
 
   const [adminProfile, setAdminProfile] = useState<AdminProfile | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem("adminToken");
@@ -70,7 +71,7 @@ export default function AdminLayout() {
 
   if (checkingAuth || !adminProfile) {
     return (
-      <div className="min-h-screen bg-[#F6F5EFFF] flex items-center justify-center">
+      <div className="min-h-dvh bg-[#F6F5EFFF] flex items-center justify-center p-4 text-center">
         <p className="text-xl font-black uppercase tracking-widest animate-pulse text-[#1A1A1A]">
           YETKİ DOĞRULANIYOR...
         </p>
@@ -95,6 +96,7 @@ export default function AdminLayout() {
   };
 
   const handleLogout = () => {
+    setMobileMenuOpen(false);
     localStorage.removeItem("adminToken");
     navigate(`/${slug}`);
   };
@@ -104,24 +106,67 @@ export default function AdminLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F5EFFF] text-gray-900 font-sans flex">
+    <div className="min-h-dvh bg-[#F6F5EFFF] text-gray-900 font-sans flex flex-col lg:flex-row">
+      {/* MOBİL ÜST BAR */}
+      <header className="sticky top-0 z-30 bg-[#1A1A1A] text-white px-4 py-3 flex items-center justify-between gap-3 border-b border-gray-800 lg:hidden">
+        <span
+          className="text-lg font-black tracking-widest uppercase truncate"
+          title={shopName}
+        >
+          {shopName}
+        </span>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+          aria-label={mobileMenuOpen ? "Menüyü Kapat" : "Menüyü Aç"}
+          aria-expanded={mobileMenuOpen}
+          className="w-11 h-11 shrink-0 flex items-center justify-center border border-gray-700 text-xl font-black cursor-pointer"
+        >
+          {mobileMenuOpen ? "✕" : "☰"}
+        </button>
+      </header>
+
+      {/* MOBİL MENÜ KARARTMA */}
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 bg-black/60 z-40 lg:hidden"
+          aria-hidden="true"
+        />
+      )}
+
       {/* SOL SABİT SIDEBAR */}
       <aside
-        className={`${SIDEBAR_WIDTH} shrink-0 bg-[#1A1A1A] text-white flex flex-col justify-between p-8 border-r border-gray-800`}
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] ${SIDEBAR_WIDTH} shrink-0 bg-[#1A1A1A] text-white flex flex-col justify-between p-6 lg:p-8 border-r border-gray-800 overflow-y-auto transition-transform duration-200 lg:static lg:translate-x-0 lg:z-auto ${
+          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
       >
         <div>
-          <h1
-            className="text-2xl font-black tracking-widest uppercase mb-12 truncate"
-            title={shopName}
-          >
-            {shopName}
-          </h1>
+          <div className="flex items-center justify-between gap-3 mb-8 lg:mb-12">
+            <h1
+              className="text-2xl font-black tracking-widest uppercase truncate"
+              title={shopName}
+            >
+              {shopName}
+            </h1>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Menüyü Kapat"
+              className="lg:hidden w-10 h-10 shrink-0 flex items-center justify-center border border-gray-700 text-lg font-black cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
 
           <nav className="space-y-4 font-bold text-sm tracking-wide">
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.label}
-                onClick={() => navigate(getFullPath(item))}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  navigate(getFullPath(item));
+                }}
                 className={`w-full text-left px-4 py-3 transition-colors cursor-pointer ${
                   isActive(item)
                     ? "bg-[#F6F5EFFF] text-gray-900"
@@ -143,7 +188,7 @@ export default function AdminLayout() {
       </aside>
 
       {/* SAĞ DİNAMİK İÇERİK ALANI */}
-      <main className="flex-1 min-w-0 p-12 overflow-y-auto">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-12 overflow-y-auto">
         <Outlet
           context={{ adminProfile, updateShopName } satisfies AdminOutletContext}
         />

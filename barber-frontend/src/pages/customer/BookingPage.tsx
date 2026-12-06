@@ -167,8 +167,8 @@ export default function BookingPage() {
 
   if (shopError) {
     return (
-      <div className="min-h-screen bg-[#F6F5EFFF] flex items-center justify-center">
-        <h1 className="text-3xl font-black uppercase text-red-600">
+      <div className="min-h-dvh bg-[#F6F5EFFF] flex items-center justify-center p-6 text-center">
+        <h1 className="text-2xl sm:text-3xl font-black uppercase text-red-600">
           DÜKKAN BULUNAMADI
         </h1>
       </div>
@@ -177,8 +177,8 @@ export default function BookingPage() {
 
   if (!shop) {
     return (
-      <div className="min-h-screen bg-[#F6F5EFFF] flex items-center justify-center">
-        <h1 className="text-2xl font-bold uppercase animate-pulse">
+      <div className="min-h-dvh bg-[#F6F5EFFF] flex items-center justify-center p-6 text-center">
+        <h1 className="text-xl sm:text-2xl font-bold uppercase animate-pulse">
           DÜKKAN YÜKLENİYOR...
         </h1>
       </div>
@@ -187,43 +187,43 @@ export default function BookingPage() {
 
   if (!shop.active) {
     return (
-      <div className="min-h-screen bg-[#F6F5EFFF] text-gray-900 font-sans flex flex-col relative">
-        <header className="flex justify-between items-center px-10 py-6 border-b-2 border-[#1A1A1A]">
-          <div>
-            <h1 className="text-3xl md:text-4xl font-black tracking-widest uppercase">
+      <div className="min-h-dvh bg-[#F6F5EFFF] text-gray-900 font-sans flex flex-col relative">
+        <header className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 px-4 sm:px-6 lg:px-10 py-4 sm:py-6 border-b-2 border-[#1A1A1A] bg-[#F6F5EFFF] z-10">
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-wider sm:tracking-widest uppercase break-words">
               {shop.name}
             </h1>
             {(shop.address || shop.phone) && (
-              <p className="text-xs md:text-sm font-bold text-gray-600 mt-1">
+              <p className="text-xs md:text-sm font-bold text-gray-600 mt-1 break-words">
                 {[shop.address, shop.phone].filter(Boolean).join(" • ")}
               </p>
             )}
           </div>
-          <div className="flex gap-4">
+          <div className="flex gap-2 sm:gap-4 w-full sm:w-auto shrink-0">
             <button
               onClick={() => setIsCancelModalOpen(true)}
-              className="px-6 py-3 border-2 border-[#1A1A1A] font-black uppercase tracking-wider hover:bg-gray-100 transition cursor-pointer"
+              className="flex-1 sm:flex-none px-3 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-base border-2 border-[#1A1A1A] font-black uppercase tracking-wider hover:bg-gray-100 transition cursor-pointer whitespace-nowrap"
             >
               Randevu İptal
             </button>
             <button
               onClick={() => setIsLoginOpen(true)}
-              className="px-6 py-3 bg-[#1A1A1A] text-white font-black uppercase tracking-wider border-2 border-[#1A1A1A] hover:bg-black transition cursor-pointer"
+              className="flex-1 sm:flex-none px-3 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-base bg-[#1A1A1A] text-white font-black uppercase tracking-wider border-2 border-[#1A1A1A] hover:bg-black transition cursor-pointer whitespace-nowrap"
             >
               Berber Girişi
             </button>
           </div>
         </header>
 
-        <main className="flex flex-1 items-center justify-center p-8">
-          <div className="max-w-2xl w-full p-12 text-center bg-white border-4 border-[#1A1A1A] shadow-[8px_8px_0px_0px_rgba(26,26,26,1)] relative">
-            <div className="absolute -top-5 left-1/2 -translate-x-1/2 bg-red-600 text-white px-6 py-2 font-black tracking-widest uppercase text-sm border-2 border-[#1A1A1A]">
+        <main className="flex flex-1 items-center justify-center p-4 sm:p-8">
+          <div className="max-w-2xl w-full p-6 sm:p-12 text-center bg-white border-4 border-[#1A1A1A] shadow-[4px_4px_0px_0px_rgba(26,26,26,1)] sm:shadow-[8px_8px_0px_0px_rgba(26,26,26,1)] relative">
+            <div className="absolute -top-5 left-1/2 -translate-x-1/2 bg-red-600 text-white px-4 sm:px-6 py-1.5 sm:py-2 font-black tracking-widest uppercase text-xs sm:text-sm border-2 border-[#1A1A1A] whitespace-nowrap">
               BİLGİLENDİRME
             </div>
-            <h2 className="text-4xl md:text-5xl font-black tracking-tighter uppercase mb-6 text-[#1A1A1A] mt-6">
+            <h2 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase mb-4 sm:mb-6 text-[#1A1A1A] mt-4 sm:mt-6">
               DÜKKAN ŞU AN KAPALI
             </h2>
-            <p className="text-gray-600 text-lg font-bold">
+            <p className="text-gray-600 text-sm sm:text-lg font-bold">
               İşletmemiz geçici olarak online randevu alımına kapalıdır. Lütfen
               daha sonra tekrar deneyiniz.
             </p>
@@ -245,51 +245,51 @@ export default function BookingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F5EFFF] text-gray-900 font-sans flex flex-col relative">
-      <header className="flex justify-between items-center px-10 py-6 border-b-2 border-[#1A1A1A] bg-[#F6F5EFFF] z-10">
-        <div>
-          <h1 className="text-3xl md:text-4xl font-black tracking-widest uppercase">
+    <div className="min-h-dvh bg-[#F6F5EFFF] text-gray-900 font-sans flex flex-col relative">
+      <header className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 px-4 sm:px-6 lg:px-10 py-4 sm:py-6 border-b-2 border-[#1A1A1A] bg-[#F6F5EFFF] z-10">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-wider sm:tracking-widest uppercase break-words">
             {shop.name}
           </h1>
           {(shop.address || shop.phone) && (
-            <p className="text-xs md:text-sm font-bold text-gray-600 mt-1">
+            <p className="text-xs md:text-sm font-bold text-gray-600 mt-1 break-words">
               {[shop.address, shop.phone].filter(Boolean).join(" • ")}
             </p>
           )}
         </div>
-        <div className="flex gap-4">
+        <div className="flex gap-2 sm:gap-4 w-full sm:w-auto shrink-0">
           <button
             onClick={() => setIsCancelModalOpen(true)}
-            className="px-6 py-3 border-2 border-[#1A1A1A] font-black uppercase tracking-wider hover:bg-gray-100 transition cursor-pointer"
+            className="flex-1 sm:flex-none px-3 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-base border-2 border-[#1A1A1A] font-black uppercase tracking-wider hover:bg-gray-100 transition cursor-pointer whitespace-nowrap"
           >
             Randevu İptal
           </button>
           <button
             onClick={() => setIsLoginOpen(true)}
-            className="px-6 py-3 bg-[#1A1A1A] text-white font-black uppercase tracking-wider border-2 border-[#1A1A1A] hover:bg-black transition cursor-pointer"
+            className="flex-1 sm:flex-none px-3 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-base bg-[#1A1A1A] text-white font-black uppercase tracking-wider border-2 border-[#1A1A1A] hover:bg-black transition cursor-pointer whitespace-nowrap"
           >
             Berber Girişi
           </button>
         </div>
       </header>
 
-      <main className="flex flex-1 overflow-hidden min-h-[calc(100vh-100px)]">
+      <main className="flex flex-1 lg:overflow-hidden lg:min-h-[calc(100dvh-100px)]">
         {/* SOL İÇERİK ALANI */}
-        <div className="flex-1 px-10 md:px-14 py-12 md:py-16 overflow-y-auto">
-          <h2 className="text-6xl md:text-8xl font-black tracking-tighter uppercase mb-3 text-[#1A1A1A]">
+        <div className="flex-1 min-w-0 px-4 sm:px-8 md:px-14 py-6 sm:py-10 md:py-16 lg:overflow-y-auto">
+          <h2 className="text-4xl sm:text-6xl md:text-8xl font-black tracking-tighter uppercase mb-2 sm:mb-3 text-[#1A1A1A] leading-none">
             RANDEVUNU SEÇ
           </h2>
-          <p className="text-gray-500 mb-10 text-xl font-medium">
+          <p className="text-gray-500 mb-6 sm:mb-10 text-base sm:text-xl font-medium">
             Bir gün, usta ve boş saat seç.
           </p>
 
           {/* 1. GÜN SEÇİMİ */}
-          <div className="flex flex-wrap gap-4 mb-10">
+          <div className="flex flex-wrap gap-2.5 sm:gap-4 mb-6 sm:mb-10">
             {daysList.map((day) => (
               <button
                 key={day.value}
                 onClick={() => setSelectedDateObj(day)}
-                className={`px-8 py-4 text-base border-2 border-[#1A1A1A] font-black uppercase tracking-wider cursor-pointer transition-colors ${
+                className={`px-4 sm:px-8 py-2.5 sm:py-4 text-sm sm:text-base border-2 border-[#1A1A1A] font-black uppercase tracking-wider cursor-pointer transition-colors ${
                   selectedDateObj.value === day.value
                     ? "bg-[#1A1A1A] text-white"
                     : "bg-white text-[#1A1A1A] hover:bg-gray-200"
@@ -301,8 +301,8 @@ export default function BookingPage() {
           </div>
 
           {/* 2. USTA SEÇİMİ */}
-          <div className="mb-10">
-            <h3 className="text-sm font-black uppercase tracking-widest mb-4 text-[#1A1A1A]">
+          <div className="mb-6 sm:mb-10">
+            <h3 className="text-sm font-black uppercase tracking-widest mb-3 sm:mb-4 text-[#1A1A1A]">
               USTA SEÇ
             </h3>
             {barbers.length === 0 ? (
@@ -310,7 +310,7 @@ export default function BookingPage() {
                 Aktif çalışan bulunmuyor.
               </p>
             ) : (
-              <div className="flex flex-wrap gap-4">
+              <div className="flex flex-wrap gap-2.5 sm:gap-4">
                 {barbers.map((barber) => {
                   const onLeave = isBarberOnLeaveOnDate(
                     barber,
@@ -329,7 +329,7 @@ export default function BookingPage() {
                           ? `${barber.name} bu tarihte izinlidir`
                           : (barber.specialty ?? barber.name)
                       }
-                      className={`px-8 py-3.5 text-base font-black uppercase tracking-wider transition-colors ${
+                      className={`px-4 sm:px-8 py-2.5 sm:py-3.5 text-sm sm:text-base font-black uppercase tracking-wider transition-colors ${
                         onLeave
                           ? "border-2 border-dashed border-gray-300 bg-transparent text-gray-400 cursor-not-allowed"
                           : isSelected
@@ -338,6 +338,11 @@ export default function BookingPage() {
                       }`}
                     >
                       {barber.name}
+                      {onLeave && (
+                        <span className="ml-1.5 text-[10px] sm:text-xs font-bold">
+                          (İzinli)
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -346,32 +351,32 @@ export default function BookingPage() {
           </div>
 
           {/* 3. RANDEVU SAATLERİ*/}
-          <div className="bg-white border-2 border-[#1A1A1A] p-10 w-full max-w-5xl shadow-[8px_8px_0px_0px_rgba(26,26,26,0.1)]">
-            <h3 className="text-2xl font-black uppercase tracking-widest mb-8 text-[#1A1A1A]">
+          <div className="bg-white border-2 border-[#1A1A1A] p-4 sm:p-8 md:p-10 w-full max-w-5xl shadow-[4px_4px_0px_0px_rgba(26,26,26,0.1)] sm:shadow-[8px_8px_0px_0px_rgba(26,26,26,0.1)]">
+            <h3 className="text-lg sm:text-2xl font-black uppercase tracking-widest mb-5 sm:mb-8 text-[#1A1A1A]">
               RANDEVU SAATLERİ
             </h3>
 
             {!activeBarber ? (
-              <p className="text-gray-500 font-bold text-lg border-2 border-dashed border-gray-300 p-10 text-center">
+              <p className="text-gray-500 font-bold text-base sm:text-lg border-2 border-dashed border-gray-300 p-6 sm:p-10 text-center">
                 Bu tarihte müsait çalışan bulunmuyor. Lütfen başka bir gün
                 seçin.
               </p>
             ) : loadingSlots ? (
-              <p className="text-gray-500 font-bold text-xl animate-pulse">
+              <p className="text-gray-500 font-bold text-base sm:text-xl animate-pulse">
                 Saatler yükleniyor...
               </p>
             ) : visibleSlots.length === 0 ? (
-              <p className="text-gray-500 font-bold text-lg border-2 border-dashed border-gray-300 p-10 text-center">
+              <p className="text-gray-500 font-bold text-base sm:text-lg border-2 border-dashed border-gray-300 p-6 sm:p-10 text-center">
                 {activeBarber.name} için bu tarihte uygun saat bulunmuyor.
               </p>
             ) : (
               <>
                 {visibleSlots.every((slot) => slot.booked) && (
-                  <p className="text-gray-500 font-bold text-sm mb-6 uppercase tracking-wider">
+                  <p className="text-gray-500 font-bold text-xs sm:text-sm mb-4 sm:mb-6 uppercase tracking-wider">
                     {activeBarber.name} için bu tarihteki tüm saatler dolu.
                   </p>
                 )}
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
+                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4 xl:gap-5">
                   {visibleSlots.map((slot) =>
                     slot.booked ? (
                       <button
@@ -379,16 +384,21 @@ export default function BookingPage() {
                         type="button"
                         disabled
                         title="Bu saat dolu"
-                        className="px-6 py-4 border-2 border-[#1A1A1A] bg-[#1A1A1A] text-white text-center font-black text-xl cursor-not-allowed"
+                        className="px-2 sm:px-3 py-3 sm:py-4 border-2 border-gray-300 bg-gray-100 text-gray-400 text-center font-black text-base sm:text-xl cursor-not-allowed flex flex-col items-center justify-center leading-tight"
                       >
-                        {slot.startTime.slice(0, 5)}
+                        <span className="line-through">
+                          {slot.startTime.slice(0, 5)}
+                        </span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider mt-0.5">
+                          Dolu
+                        </span>
                       </button>
                     ) : (
                       <button
                         key={slot.id}
                         type="button"
                         onClick={() => setSelectedSlot(slot)}
-                        className="px-6 py-4 border-2 border-[#1A1A1A] text-center font-black text-xl hover:bg-[#DDD9C8] cursor-pointer transition-colors"
+                        className="px-2 sm:px-3 py-3 sm:py-4 border-2 border-[#1A1A1A] bg-white text-[#1A1A1A] text-center font-black text-base sm:text-xl hover:bg-[#DDD9C8] cursor-pointer transition-colors flex items-center justify-center"
                       >
                         {slot.startTime.slice(0, 5)}
                       </button>
