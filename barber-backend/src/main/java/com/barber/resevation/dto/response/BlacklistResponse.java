@@ -1,4 +1,4 @@
-package com.barber.resevation.dto;
+package com.barber.resevation.dto.response;
 
 import lombok.Builder;
 import lombok.Data;

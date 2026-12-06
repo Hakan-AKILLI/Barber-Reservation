@@ -1,7 +1,7 @@
 package com.barber.resevation.controller;
 
-import com.barber.resevation.dto.AdminProfileResponse;
-import com.barber.resevation.dto.AuthRequest;
+import com.barber.resevation.dto.response.AdminProfileResponse;
+import com.barber.resevation.dto.request.AuthRequest;
 import com.barber.resevation.entity.Admin;
 import com.barber.resevation.exception.ErrorResponse;
 import com.barber.resevation.repository.AdminRepository;

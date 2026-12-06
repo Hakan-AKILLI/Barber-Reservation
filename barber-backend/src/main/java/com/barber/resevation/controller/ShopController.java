@@ -1,9 +1,9 @@
 package com.barber.resevation.controller;
 
-import com.barber.resevation.dto.BarberResponse;
-import com.barber.resevation.dto.ShopResponse;
-import com.barber.resevation.dto.ShopStatusUpdateRequest;
-import com.barber.resevation.dto.ShopUpdateRequest;
+import com.barber.resevation.dto.response.BarberResponse;
+import com.barber.resevation.dto.response.ShopResponse;
+import com.barber.resevation.dto.request.ShopStatusUpdateRequest;
+import com.barber.resevation.dto.request.ShopUpdateRequest;
 import com.barber.resevation.security.CurrentAdminService;
 import com.barber.resevation.service.BarberService;
 import com.barber.resevation.service.ShopService;

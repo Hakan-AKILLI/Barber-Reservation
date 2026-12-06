@@ -1,7 +1,7 @@
 package com.barber.resevation.controller;
 
-import com.barber.resevation.dto.AppointmentBookingRequest;
-import com.barber.resevation.dto.AppointmentResponse;
+import com.barber.resevation.dto.request.AppointmentBookingRequest;
+import com.barber.resevation.dto.response.AppointmentResponse;
 import com.barber.resevation.service.AppointmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

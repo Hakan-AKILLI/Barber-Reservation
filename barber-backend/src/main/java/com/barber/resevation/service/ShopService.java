@@ -1,8 +1,8 @@
 package com.barber.resevation.service;
 
 
-import com.barber.resevation.dto.ShopResponse;
-import com.barber.resevation.dto.ShopUpdateRequest;
+import com.barber.resevation.dto.response.ShopResponse;
+import com.barber.resevation.dto.request.ShopUpdateRequest;
 import com.barber.resevation.entity.Shop;
 import com.barber.resevation.exception.ResourceNotFoundException;
 import com.barber.resevation.repository.ShopRepository;

@@ -1,14 +1,14 @@
 package com.barber.resevation.controller;
 
-import com.barber.resevation.dto.AdminSecurityUpdateRequest;
-import com.barber.resevation.dto.AppointmentResponse;
-import com.barber.resevation.dto.BarberRequest;
-import com.barber.resevation.dto.BarberResponse;
-import com.barber.resevation.dto.BarberScheduleLeaveRequest;
-import com.barber.resevation.dto.BarberStatusUpdateRequest;
-import com.barber.resevation.dto.BlacklistResponse;
-import com.barber.resevation.dto.CreateTimeSlotRequest;
-import com.barber.resevation.dto.TimeSlotResponse;
+import com.barber.resevation.dto.request.AdminSecurityUpdateRequest;
+import com.barber.resevation.dto.response.AppointmentResponse;
+import com.barber.resevation.dto.request.BarberRequest;
+import com.barber.resevation.dto.response.BarberResponse;
+import com.barber.resevation.dto.request.BarberScheduleLeaveRequest;
+import com.barber.resevation.dto.request.BarberStatusUpdateRequest;
+import com.barber.resevation.dto.response.BlacklistResponse;
+import com.barber.resevation.dto.request.CreateTimeSlotRequest;
+import com.barber.resevation.dto.response.TimeSlotResponse;
 import com.barber.resevation.security.CurrentAdminService;
 import com.barber.resevation.service.AdminService;
 import com.barber.resevation.service.AppointmentService;

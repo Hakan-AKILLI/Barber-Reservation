@@ -1,4 +1,4 @@
-package com.barber.resevation.dto;
+package com.barber.resevation.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;

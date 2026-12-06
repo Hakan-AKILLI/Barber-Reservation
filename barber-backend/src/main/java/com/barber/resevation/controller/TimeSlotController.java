@@ -1,6 +1,6 @@
 package com.barber.resevation.controller;
 
-import com.barber.resevation.dto.TimeSlotResponse;
+import com.barber.resevation.dto.response.TimeSlotResponse;
 import com.barber.resevation.service.TimeSlotService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;

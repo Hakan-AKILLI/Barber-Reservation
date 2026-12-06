@@ -1,7 +1,7 @@
 package com.barber.resevation.service;
 
-import com.barber.resevation.dto.AdminSecurityUpdateRequest;
-import com.barber.resevation.dto.BlacklistResponse;
+import com.barber.resevation.dto.request.AdminSecurityUpdateRequest;
+import com.barber.resevation.dto.response.BlacklistResponse;
 import com.barber.resevation.entity.Admin;
 import com.barber.resevation.entity.Blacklist;
 import com.barber.resevation.entity.Shop;

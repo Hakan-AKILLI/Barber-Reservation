@@ -1,7 +1,7 @@
 package com.barber.resevation.service;
 
-import com.barber.resevation.dto.CreateTimeSlotRequest;
-import com.barber.resevation.dto.TimeSlotResponse;
+import com.barber.resevation.dto.request.CreateTimeSlotRequest;
+import com.barber.resevation.dto.response.TimeSlotResponse;
 import com.barber.resevation.entity.Barber;
 import com.barber.resevation.entity.Shop;
 import com.barber.resevation.entity.TimeSlot;

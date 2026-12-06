@@ -1,7 +1,7 @@
 package com.barber.resevation.service;
 
-import com.barber.resevation.dto.AppointmentBookingRequest;
-import com.barber.resevation.dto.AppointmentResponse;
+import com.barber.resevation.dto.request.AppointmentBookingRequest;
+import com.barber.resevation.dto.response.AppointmentResponse;
 import com.barber.resevation.entity.Appointment;
 import com.barber.resevation.entity.Barber;
 import com.barber.resevation.entity.TimeSlot;
