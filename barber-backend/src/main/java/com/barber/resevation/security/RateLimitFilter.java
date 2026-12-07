@@ -12,6 +12,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
@@ -21,18 +22,24 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
 
+    private static final ZoneId SHOP_ZONE = ZoneId.of("Europe/Istanbul");
     private static final long WINDOW_MS = 60_000L;
     private static final int LOGIN_LIMIT_PER_MIN = 10;
     private static final int CANCEL_LIMIT_PER_MIN = 10;
     private static final int BOOKING_LIMIT_PER_MIN = 20;
     private static final int CLEANUP_EVERY_N_REQUESTS = 200;
+    private static final int MAX_TRACKED_KEYS = 10_000;
 
     private final boolean enabled;
+    private final boolean trustProxy;
     private final Map<String, Deque<Long>> requestWindows = new ConcurrentHashMap<>();
     private final AtomicInteger requestCounter = new AtomicInteger(0);
 
-    public RateLimitFilter(@Value("${app.rate-limit.enabled:true}") boolean enabled) {
+    public RateLimitFilter(
+            @Value("${app.rate-limit.enabled:true}") boolean enabled,
+            @Value("${app.rate-limit.trust-proxy:false}") boolean trustProxy) {
         this.enabled = enabled;
+        this.trustProxy = trustProxy;
     }
 
     @Override
@@ -71,6 +78,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private RuleMatch matchRule(HttpServletRequest request) {
         String method = request.getMethod();
         String uri = request.getRequestURI();
+        if (uri == null) {
+            return null;
+        }
+        while (uri.length() > 1 && uri.endsWith("/")) {
+            uri = uri.substring(0, uri.length() - 1);
+        }
 
         if (HttpMethod.POST.matches(method) && "/api/v1/auth/login".equals(uri)) {
             return new RuleMatch("login", LOGIN_LIMIT_PER_MIN);
@@ -85,6 +98,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private boolean tryAcquire(String key, int limit, long now) {
+        if (!requestWindows.containsKey(key) && requestWindows.size() >= MAX_TRACKED_KEYS) {
+            evictExpiredEntries(now);
+            if (!requestWindows.containsKey(key) && requestWindows.size() >= MAX_TRACKED_KEYS) {
+                return false;
+            }
+        }
         Deque<Long> timestamps = requestWindows.computeIfAbsent(key, k -> new ArrayDeque<>());
         synchronized (timestamps) {
             long cutoff = now - WINDOW_MS;
@@ -113,9 +132,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private String extractClientIp(HttpServletRequest request) {
-        String forwardedFor = request.getHeader("X-Forwarded-For");
-        if (forwardedFor != null && !forwardedFor.isBlank()) {
-            return forwardedFor.split(",")[0].trim();
+        if (trustProxy) {
+            String forwardedFor = request.getHeader("X-Forwarded-For");
+            if (forwardedFor != null && !forwardedFor.isBlank()) {
+                return forwardedFor.split(",")[0].trim();
+            }
         }
         return request.getRemoteAddr() != null ? request.getRemoteAddr() : "unknown";
     }
@@ -126,7 +147,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String safePath = path == null ? "" : path.replace("\\", "\\\\").replace("\"", "\\\"");
         String body = String.format(
                 "{\"timestamp\":\"%s\",\"status\":429,\"error\":\"Too Many Requests\",\"message\":\"Çok fazla istek gönderdiniz. Lütfen bir dakika sonra tekrar deneyin.\",\"path\":\"%s\"}",
-                LocalDateTime.now(),
+                LocalDateTime.now(SHOP_ZONE),
                 safePath
         );
         response.getWriter().write(body);

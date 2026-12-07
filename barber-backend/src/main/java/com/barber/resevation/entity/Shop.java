@@ -1,11 +1,19 @@
 package com.barber.resevation.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "shops")
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Shop {
 
     @Id
@@ -23,5 +31,6 @@ public class Shop {
     private String address;
 
     // Dükkanın aktif olup olmadığını kontrol etmek için
+    @Builder.Default
     private boolean isActive = true;
 }

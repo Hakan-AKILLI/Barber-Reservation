@@ -2,6 +2,7 @@ package com.barber.resevation.service;
 
 import com.barber.resevation.dto.request.BarberRequest;
 import com.barber.resevation.dto.response.BarberResponse;
+import com.barber.resevation.dto.response.PublicBarberResponse;
 import com.barber.resevation.dto.request.BarberScheduleLeaveRequest;
 import com.barber.resevation.entity.Appointment;
 import com.barber.resevation.entity.Barber;
@@ -20,7 +21,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -36,17 +40,29 @@ public class BarberService {
 
     @Transactional(readOnly = true)
     public List<BarberResponse> getBarbersForAdmin(Long shopId) {
+        LocalDateTime now = LocalDateTime.now(SHOP_ZONE);
+        LocalDate today = now.toLocalDate();
+
+        Map<Long, Integer> futureCountsByBarber = new HashMap<>();
+        for (Object[] row : appointmentRepository.countFutureConfirmedAppointmentsByShopGroupedByBarber(
+                shopId, today, now.toLocalTime())) {
+            Long barberId = ((Number) row[0]).longValue();
+            int count = ((Number) row[1]).intValue();
+            futureCountsByBarber.put(barberId, count);
+        }
+
         return barberRepository.findByShopIdAndDeletedFalseOrderByIdAsc(shopId)
                 .stream()
-                .map(b -> toResponse(b, true))
+                .map(b -> toResponse(b, today, futureCountsByBarber.getOrDefault(b.getId(), 0)))
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<BarberResponse> getActiveBarbersForCustomer(Long shopId) {
+    public List<PublicBarberResponse> getActiveBarbersForCustomer(Long shopId) {
+        LocalDate today = LocalDate.now(SHOP_ZONE);
         return barberRepository.findByShopIdAndActiveTrueAndDeletedFalseOrderByIdAsc(shopId)
                 .stream()
-                .map(b -> toResponse(b, false))
+                .map(b -> toPublicResponse(b, today))
                 .toList();
     }
 
@@ -78,7 +94,7 @@ public class BarberService {
                 .deleted(false)
                 .build();
 
-        return toResponse(barberRepository.save(barber), true);
+        return toResponse(barberRepository.save(barber));
     }
 
     @Transactional
@@ -102,14 +118,14 @@ public class BarberService {
             barber.setDayOff(request.getDayOff());
         }
 
-        return toResponse(barberRepository.save(barber), true);
+        return toResponse(barberRepository.save(barber));
     }
 
     @Transactional
     public BarberResponse updateBarberStatus(Long shopId, Long barberId, boolean active) {
         Barber barber = findBarberForShop(shopId, barberId);
         barber.setActive(active);
-        return toResponse(barberRepository.save(barber), true);
+        return toResponse(barberRepository.save(barber));
     }
 
     @Transactional
@@ -138,39 +154,72 @@ public class BarberService {
             throw new IllegalArgumentException("İzin başlangıç ve bitiş tarihlerinin ikisi birlikte girilmelidir.");
         }
 
+        if (leaveStart != null && leaveEnd != null && leaveEnd.isBefore(leaveStart)) {
+            throw new IllegalArgumentException("İzin bitiş tarihi başlangıç tarihinden önce olamaz.");
+        }
+
+        LocalDateTime now = LocalDateTime.now(SHOP_ZONE);
+        LocalDate today = now.toLocalDate();
+
+        Map<Long, Appointment> conflictsById = new LinkedHashMap<>();
         if (leaveStart != null && leaveEnd != null) {
-            if (leaveEnd.isBefore(leaveStart)) {
-                throw new IllegalArgumentException("İzin bitiş tarihi başlangıç tarihinden önce olamaz.");
+            for (Appointment app : appointmentRepository.findConfirmedAppointmentsByBarberAndDateRange(
+                    barberId, leaveStart, leaveEnd)) {
+                conflictsById.put(app.getId(), app);
             }
-
-            List<Appointment> conflicts = appointmentRepository
-                    .findConfirmedAppointmentsByBarberAndDateRange(barberId, leaveStart, leaveEnd);
-
-            if (!conflicts.isEmpty() && !request.isCancelConflictingAppointments()) {
-                throw new IllegalStateException(
-                        "Bu izin tarih aralığında " + conflicts.size()
-                                + " adet aktif randevu bulunuyor. Onaylarsanız bu randevular iptal edilecektir."
-                );
+        }
+        if (request.getDayOff() != null) {
+            for (Appointment app : appointmentRepository.findFutureConfirmedAppointmentsByBarber(
+                    barberId, today, now.toLocalTime())) {
+                if (app.getTimeSlot().getSlotDate().getDayOfWeek() == request.getDayOff()) {
+                    conflictsById.put(app.getId(), app);
+                }
             }
+        }
 
-            // Onaylandıysa çakışan randevuları iptal et
-            for (Appointment app : conflicts) {
-                app.setStatus("CANCELLED");
-                TimeSlot slot = app.getTimeSlot();
-                slot.setBooked(false);
-                timeSlotRepository.save(slot);
-                appointmentRepository.save(app);
-                whatsAppNotificationService.sendAppointmentCancellation(app.getCustomerPhone());
-            }
+        if (!conflictsById.isEmpty() && !request.isCancelConflictingAppointments()) {
+            throw new IllegalStateException(
+                    "Bu izin veya haftalık izin günü değişikliğinde " + conflictsById.size()
+                            + " adet aktif randevu bulunuyor. Onaylarsanız bu randevular iptal edilecektir."
+            );
+        }
 
-            // İzin aralığındaki boş slotları temizle
+        // Onaylandıysa çakışan randevuları iptal et
+        for (Appointment app : conflictsById.values()) {
+            app.setStatus("CANCELLED");
+            TimeSlot slot = app.getTimeSlot();
+            slot.setBooked(false);
+            timeSlotRepository.save(slot);
+            appointmentRepository.save(app);
+            whatsAppNotificationService.sendAppointmentCancellation(app.getCustomerPhone());
+        }
+
+        // Tarih aralıklı izindeki boş slotları temizle / pasife al
+        if (leaveStart != null && leaveEnd != null) {
             timeSlotRepository.deleteUnbookedSlotsByBarberAndDateRange(barberId, leaveStart, leaveEnd);
+            timeSlotRepository.deactivateUnbookedSlotsWithAppointmentsByBarberAndDateRange(barberId, leaveStart, leaveEnd);
+        }
+
+        // Haftalık izin günündeki ileri tarihli boş slotları temizle / pasife al
+        if (request.getDayOff() != null) {
+            List<TimeSlot> futureUnbookedSlots = timeSlotRepository
+                    .findByBarberIdAndSlotDateGreaterThanEqualAndBookedFalseAndActiveTrue(barberId, today);
+            for (TimeSlot slot : futureUnbookedSlots) {
+                if (slot.getSlotDate().getDayOfWeek() == request.getDayOff()) {
+                    if (appointmentRepository.existsByTimeSlotId(slot.getId())) {
+                        slot.setActive(false);
+                        timeSlotRepository.save(slot);
+                    } else {
+                        timeSlotRepository.delete(slot);
+                    }
+                }
+            }
         }
 
         barber.setLeaveStartDate(leaveStart);
         barber.setLeaveEndDate(leaveEnd);
 
-        return toResponse(barberRepository.save(barber), true);
+        return toResponse(barberRepository.save(barber));
     }
 
     @Transactional
@@ -194,8 +243,9 @@ public class BarberService {
             whatsAppNotificationService.sendAppointmentCancellation(app.getCustomerPhone());
         }
 
-        // 2. İleri tarihli boş slotları temizle
+        // 2. İleri tarihli boş slotları temizle / pasife al
         timeSlotRepository.deleteFutureUnbookedSlotsByBarber(barberId, today);
+        timeSlotRepository.deactivateFutureUnbookedSlotsWithAppointmentsByBarber(barberId, today);
 
         // 3. Soft delete (geçmiş randevuların FK bütünlüğü korunur)
         barber.setActive(false);
@@ -214,8 +264,8 @@ public class BarberService {
         if (!endTime.isAfter(startTime)) {
             throw new IllegalArgumentException("Varsayılan bitiş saati başlangıç saatinden sonra olmalıdır.");
         }
-        if (duration == null || duration <= 0) {
-            throw new IllegalArgumentException("Varsayılan slot süresi 0'dan büyük olmalıdır.");
+        if (duration == null || duration < 5 || duration > 480) {
+            throw new IllegalArgumentException("Varsayılan slot süresi 5 ile 480 dakika arasında olmalıdır.");
         }
     }
 
@@ -227,15 +277,15 @@ public class BarberService {
         return value.trim();
     }
 
-    private BarberResponse toResponse(Barber barber, boolean includeCounts) {
+    private BarberResponse toResponse(Barber barber) {
         LocalDateTime now = LocalDateTime.now(SHOP_ZONE);
         LocalDate today = now.toLocalDate();
-        int futureCount = includeCounts
-                ? appointmentRepository.findFutureConfirmedAppointmentsByBarber(
-                        barber.getId(), today, now.toLocalTime())
-                .size()
-                : 0;
+        int futureCount = (int) appointmentRepository.countFutureConfirmedAppointmentsByBarber(
+                barber.getId(), today, now.toLocalTime());
+        return toResponse(barber, today, futureCount);
+    }
 
+    private BarberResponse toResponse(Barber barber, LocalDate today, int futureCount) {
         return BarberResponse.builder()
                 .id(barber.getId())
                 .name(barber.getName())
@@ -250,6 +300,19 @@ public class BarberService {
                 .active(barber.isActive())
                 .onLeaveToday(barber.isActive() && barber.isOnLeaveOn(today))
                 .futureActiveAppointments(futureCount)
+                .build();
+    }
+
+    private PublicBarberResponse toPublicResponse(Barber barber, LocalDate today) {
+        return PublicBarberResponse.builder()
+                .id(barber.getId())
+                .name(barber.getName())
+                .specialty(barber.getSpecialty())
+                .dayOff(barber.getDayOff())
+                .leaveStartDate(barber.getLeaveStartDate())
+                .leaveEndDate(barber.getLeaveEndDate())
+                .active(barber.isActive())
+                .onLeaveToday(barber.isActive() && barber.isOnLeaveOn(today))
                 .build();
     }
 }

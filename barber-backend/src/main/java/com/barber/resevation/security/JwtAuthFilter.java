@@ -47,11 +47,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if (username != null
                     && tokenVersion != null
                     && SecurityContextHolder.getContext().getAuthentication() == null) {
-                Optional<Admin> adminOpt = adminRepository.findByUsername(username);
+                Optional<Admin> adminOpt = adminRepository.findWithShopByUsername(username);
                 if (adminOpt.isPresent() && tokenVersion == adminOpt.get().getSafeTokenVersion()) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             username, null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))
                     );
+                    authToken.setDetails(adminOpt.get());
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }

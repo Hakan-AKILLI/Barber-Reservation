@@ -76,6 +76,9 @@ public class AdminService {
         String normalizedReason = (reason == null || reason.isBlank())
                 ? "Randevuya gelmedi"
                 : reason.trim();
+        if (normalizedReason.length() > 255) {
+            throw new IllegalArgumentException("Sebep en fazla 255 karakter olabilir.");
+        }
 
         // 3. Kara liste kaydını oluştur ve kaydet
         Blacklist blacklist = Blacklist.builder()

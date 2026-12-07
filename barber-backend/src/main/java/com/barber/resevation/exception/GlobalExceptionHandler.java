@@ -2,18 +2,21 @@ package com.barber.resevation.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.stream.Collectors;
 
@@ -21,10 +24,12 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final ZoneId SHOP_ZONE = ZoneId.of("Europe/Istanbul");
+
     private ResponseEntity<ErrorResponse> buildErrorResponse(
             HttpStatus status, String message, HttpServletRequest request) {
         ErrorResponse error = ErrorResponse.builder()
-                .timestamp(LocalDateTime.now())
+                .timestamp(LocalDateTime.now(SHOP_ZONE))
                 .status(status.value())
                 .error(status.getReasonPhrase())
                 .message(message)
@@ -61,6 +66,17 @@ public class GlobalExceptionHandler {
         );
     }
 
+    // 2b. Eksik zorunlu query/request parametresi -> 400
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> handleMissingParam(
+            MissingServletRequestParameterException ex, HttpServletRequest request) {
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
+                "Eksik istek parametresi: " + ex.getParameterName(),
+                request
+        );
+    }
+
     // 3. İş mantığı / geçersiz girdi hataları -> 400
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgumentException(
@@ -73,6 +89,19 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleIllegalStateException(
             IllegalStateException ex, HttpServletRequest request) {
         return buildErrorResponse(HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
+    // 4b. Veritabanı bütünlüğü / benzersizlik ihlali -> 409 (detay sızdırmaz, loglar)
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(
+            DataIntegrityViolationException ex, HttpServletRequest request) {
+        log.warn("Veri bütünlüğü ihlali [{}]: {}",
+                request.getRequestURI(), ex.getMostSpecificCause().getMessage());
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                "Veri bütünlüğü çakışması oluştu. Lütfen bilgilerinizi kontrol edip tekrar deneyin.",
+                request
+        );
     }
 
     // 5. Kayıt veya endpoint bulunamadı -> 404
@@ -102,14 +131,7 @@ public class GlobalExceptionHandler {
         return buildErrorResponse(HttpStatus.FORBIDDEN, ex.getMessage(), request);
     }
 
-    // 7. Diğer RuntimeException'lar -> 400 (tek tip ErrorResponse ile)
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<ErrorResponse> handleRuntimeException(
-            RuntimeException ex, HttpServletRequest request) {
-        return buildErrorResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
-    }
-
-    // 8. Beklenmeyen genel hatalar -> 500 (iç detay sızdırmaz, loglar)
+    // 7. Beklenmeyen genel hatalar -> 500 (iç detay sızdırmaz, loglar)
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGlobalException(
             Exception ex, HttpServletRequest request) {

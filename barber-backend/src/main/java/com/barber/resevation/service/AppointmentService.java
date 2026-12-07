@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
 
@@ -100,14 +101,15 @@ public class AppointmentService {
         if (cancellationCode == null || cancellationCode.isBlank()) {
             throw new ResourceNotFoundException("Geçersiz iptal kodu.");
         }
-        Appointment appointment = appointmentRepository.findByCancellationCodeIgnoreCase(cancellationCode.trim())
+        Appointment appointment = appointmentRepository.findByCancellationCodeIgnoreCaseForUpdate(cancellationCode.trim())
                 .orElseThrow(() -> new ResourceNotFoundException("Geçersiz iptal kodu."));
 
         if ("CANCELLED".equalsIgnoreCase(appointment.getStatus())) {
             throw new IllegalStateException("Bu randevu zaten iptal edilmiş.");
         }
 
-        TimeSlot slot = appointment.getTimeSlot();
+        TimeSlot slot = timeSlotRepository.findByIdForUpdate(appointment.getTimeSlot().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Randevuya ait saat dilimi bulunamadı."));
         LocalDateTime slotDateTime = LocalDateTime.of(slot.getSlotDate(), slot.getStartTime());
         if (slotDateTime.isBefore(LocalDateTime.now(SHOP_ZONE))) {
             throw new IllegalStateException("Saati geçmiş bir randevu iptal edilemez.");
@@ -134,6 +136,12 @@ public class AppointmentService {
     @Transactional(readOnly = true)
     public List<AppointmentResponse> getAppointmentsByDateRange(
             Long shopId, LocalDate startDate, LocalDate endDate, Long barberId) {
+        if (startDate == null || endDate == null || endDate.isBefore(startDate)) {
+            throw new IllegalArgumentException("Bitiş tarihi başlangıç tarihinden önce olamaz.");
+        }
+        if (ChronoUnit.DAYS.between(startDate, endDate) > 93) {
+            throw new IllegalArgumentException("Tek seferde en fazla 93 günlük randevu sorgulanabilir.");
+        }
         List<Appointment> appointments = (barberId != null)
                 ? appointmentRepository.findAppointmentsByShopAndBarberAndDateRange(
                         shopId, barberId, startDate, endDate)
@@ -150,7 +158,7 @@ public class AppointmentService {
             throw new IllegalArgumentException("Geçersiz randevu durumu: " + newStatus);
         }
 
-        Appointment appointment = appointmentRepository.findByIdWithDetails(id)
+        Appointment appointment = appointmentRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Randevu bulunamadı."));
 
         if (!appointment.getShop().getId().equals(shopId)) {
@@ -164,7 +172,8 @@ public class AppointmentService {
         appointment.setStatus(normalizedStatus);
 
         if ("CANCELLED".equals(normalizedStatus)) {
-            TimeSlot slot = appointment.getTimeSlot();
+            TimeSlot slot = timeSlotRepository.findByIdForUpdate(appointment.getTimeSlot().getId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Randevuya ait saat dilimi bulunamadı."));
             slot.setBooked(false);
             timeSlotRepository.save(slot);
         }

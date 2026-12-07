@@ -6,6 +6,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
@@ -18,9 +19,17 @@ import lombok.Setter;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Entity
-@Table(name = "appointments")
+@Table(
+        name = "appointments",
+        indexes = {
+                @Index(name = "idx_appointments_shop_status", columnList = "shop_id, status"),
+                @Index(name = "idx_appointments_barber_status", columnList = "barber_id, status"),
+                @Index(name = "idx_appointments_time_slot", columnList = "time_slot_id")
+        }
+)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -60,7 +69,7 @@ public class Appointment {
 
     @PrePersist
     public void prePersist() {
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = LocalDateTime.now(ZoneId.of("Europe/Istanbul"));
         if (this.cancellationCode == null) {
             this.cancellationCode = generateCancellationCode();
         }
@@ -90,7 +99,7 @@ public class Appointment {
     @JoinColumn(name = "shop_id", nullable = false)
     private Shop shop;
 
-    @ManyToOne(fetch = FetchType.EAGER)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "barber_id", nullable = false)
     private Barber barber;
 }

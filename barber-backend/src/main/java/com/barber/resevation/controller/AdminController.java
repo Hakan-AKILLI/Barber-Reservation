@@ -134,10 +134,9 @@ public class AdminController {
     @DeleteMapping("/slots/by-date/{shopId}/{date}")
     public ResponseEntity<?> closeDayByDeletingEmptySlots(
             @PathVariable("shopId") Long shopId,
-            @PathVariable("date") String dateStr,
+            @PathVariable("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) Long barberId) {
         currentAdminService.verifyShopAccess(shopId);
-        LocalDate date = LocalDate.parse(dateStr);
         timeSlotService.deleteEmptySlotsByDate(shopId, date, barberId);
         return ResponseEntity.ok("Seçilen tarihteki boş slotlar başarıyla temizlendi.");
     }
