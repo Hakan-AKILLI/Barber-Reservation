@@ -1,6 +1,6 @@
 package com.barber.resevation.controller;
 
-import com.barber.resevation.dto.response.BarberResponse;
+import com.barber.resevation.dto.response.PublicBarberResponse;
 import com.barber.resevation.dto.response.ShopResponse;
 import com.barber.resevation.dto.request.ShopStatusUpdateRequest;
 import com.barber.resevation.dto.request.ShopUpdateRequest;
@@ -55,7 +55,7 @@ public class ShopController {
         return ResponseEntity.ok("Dükkan durumu güncellendi.");
     }
     @GetMapping("/{shopId}/barbers")
-    public ResponseEntity<List<BarberResponse>> getActiveBarbers(@PathVariable Long shopId) {
+    public ResponseEntity<List<PublicBarberResponse>> getActiveBarbers(@PathVariable Long shopId) {
         return ResponseEntity.ok(barberService.getActiveBarbersForCustomer(shopId));
     }
 }

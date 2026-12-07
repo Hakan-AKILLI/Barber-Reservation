@@ -22,6 +22,10 @@ public class CurrentAdminService {
             throw new ForbiddenOperationException("Yetkili yönetici oturumu bulunamadı.");
         }
 
+        if (auth.getDetails() instanceof Admin cachedAdmin) {
+            return cachedAdmin;
+        }
+
         return adminRepository.findWithShopByUsername(auth.getName())
                 .orElseThrow(() -> new ForbiddenOperationException("Yönetici hesabı bulunamadı veya kullanıcı adı değişmiş."));
     }

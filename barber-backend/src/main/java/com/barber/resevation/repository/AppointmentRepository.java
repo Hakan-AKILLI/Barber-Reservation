@@ -1,8 +1,10 @@
 package com.barber.resevation.repository;
 
 import com.barber.resevation.entity.Appointment;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -18,6 +20,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     @EntityGraph(attributePaths = {"timeSlot", "barber"})
     Optional<Appointment> findByCancellationCodeIgnoreCase(String cancellationCode);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM Appointment a WHERE LOWER(a.cancellationCode) = LOWER(:code)")
+    Optional<Appointment> findByCancellationCodeIgnoreCaseForUpdate(@Param("code") String code);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM Appointment a WHERE a.id = :id")
+    Optional<Appointment> findByIdForUpdate(@Param("id") Long id);
+
+    boolean existsByTimeSlotId(Long timeSlotId);
 
     @Query("SELECT a FROM Appointment a JOIN FETCH a.timeSlot JOIN FETCH a.barber JOIN FETCH a.shop WHERE a.id = :id")
     Optional<Appointment> findByIdWithDetails(@Param("id") Long id);
@@ -70,18 +82,30 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate);
 
-    // Çalışan işten ayrılınca iptal edilecek ileri tarihli aktif randevular
-    @Query("SELECT a FROM Appointment a WHERE a.barber.id = :barberId AND a.status = 'CONFIRMED' AND (a.timeSlot.slotDate > :today OR (a.timeSlot.slotDate = :today AND a.timeSlot.startTime >= :nowTime))")
+    // Çalışan işten ayrılınca / haftalık izin çakışmasında kullanılacak ileri tarihli aktif randevular
+    @Query("SELECT a FROM Appointment a JOIN FETCH a.timeSlot WHERE a.barber.id = :barberId AND a.status = 'CONFIRMED' AND (a.timeSlot.slotDate > :today OR (a.timeSlot.slotDate = :today AND a.timeSlot.startTime >= :nowTime))")
     List<Appointment> findFutureConfirmedAppointmentsByBarber(
             @Param("barberId") Long barberId,
             @Param("today") LocalDate today,
             @Param("nowTime") LocalTime nowTime);
 
     // İzin tarih aralığına denk gelen aktif randevular
-    @Query("SELECT a FROM Appointment a WHERE a.barber.id = :barberId AND a.status = 'CONFIRMED' AND a.timeSlot.slotDate BETWEEN :startDate AND :endDate")
+    @Query("SELECT a FROM Appointment a JOIN FETCH a.timeSlot WHERE a.barber.id = :barberId AND a.status = 'CONFIRMED' AND a.timeSlot.slotDate BETWEEN :startDate AND :endDate")
     List<Appointment> findConfirmedAppointmentsByBarberAndDateRange(
             @Param("barberId") Long barberId,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate);
+
+    @Query("SELECT a.barber.id, COUNT(a) FROM Appointment a WHERE a.shop.id = :shopId AND a.status = 'CONFIRMED' AND (a.timeSlot.slotDate > :today OR (a.timeSlot.slotDate = :today AND a.timeSlot.startTime >= :nowTime)) GROUP BY a.barber.id")
+    List<Object[]> countFutureConfirmedAppointmentsByShopGroupedByBarber(
+            @Param("shopId") Long shopId,
+            @Param("today") LocalDate today,
+            @Param("nowTime") LocalTime nowTime);
+
+    @Query("SELECT COUNT(a) FROM Appointment a WHERE a.barber.id = :barberId AND a.status = 'CONFIRMED' AND (a.timeSlot.slotDate > :today OR (a.timeSlot.slotDate = :today AND a.timeSlot.startTime >= :nowTime))")
+    long countFutureConfirmedAppointmentsByBarber(
+            @Param("barberId") Long barberId,
+            @Param("today") LocalDate today,
+            @Param("nowTime") LocalTime nowTime);
 
 }

@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -16,6 +17,7 @@ public class AppointmentBookingRequest {
     private Long timeSlotId;
 
     @NotBlank(message = "Müşteri adı zorunludur")
+    @Size(max = 100, message = "Müşteri adı en fazla 100 karakter olabilir.")
     @Schema(description = "customerName", example = "Hakan")
     private String customerName;
 
@@ -25,6 +27,7 @@ public class AppointmentBookingRequest {
     private String customerPhone;
 
     @NotBlank(message = "Hizmet türü seçilmelidir")
+    @Size(max = 150, message = "Hizmet türü en fazla 150 karakter olabilir.")
     @Schema(description = "serviceType", example = "Saç+Sakal")
     private String serviceType;
 }

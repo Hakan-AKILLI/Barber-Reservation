@@ -7,6 +7,7 @@ import com.barber.resevation.entity.Shop;
 import com.barber.resevation.entity.TimeSlot;
 import com.barber.resevation.exception.ForbiddenOperationException;
 import com.barber.resevation.exception.ResourceNotFoundException;
+import com.barber.resevation.repository.AppointmentRepository;
 import com.barber.resevation.repository.BarberRepository;
 import com.barber.resevation.repository.ShopRepository;
 import com.barber.resevation.repository.TimeSlotRepository;
@@ -24,6 +25,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +36,7 @@ public class TimeSlotService {
     private final TimeSlotRepository timeSlotRepository;
     private final ShopRepository shopRepository;
     private final BarberRepository barberRepository;
+    private final AppointmentRepository appointmentRepository;
 
     @Transactional(readOnly = true)
     public List<TimeSlotResponse> getAvailableSlots(Long shopId, Long barberId, LocalDate date) {
@@ -70,10 +73,16 @@ public class TimeSlotService {
 
     @Transactional(readOnly = true)
     public List<TimeSlotResponse> getSlotsForAdmin(Long shopId, LocalDate startDate, LocalDate endDate, Long barberId) {
+        if (startDate == null || endDate == null || endDate.isBefore(startDate)) {
+            throw new IllegalArgumentException("Bitiş tarihi başlangıç tarihinden önce olamaz.");
+        }
+        if (ChronoUnit.DAYS.between(startDate, endDate) > 93) {
+            throw new IllegalArgumentException("Tek seferde en fazla 93 günlük slot sorgulanabilir.");
+        }
         List<TimeSlot> slots = (barberId != null)
-                ? timeSlotRepository.findByShopIdAndBarberIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
+                ? timeSlotRepository.findByShopIdAndBarberIdAndActiveTrueAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
                 shopId, barberId, startDate, endDate)
-                : timeSlotRepository.findByShopIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
+                : timeSlotRepository.findByShopIdAndActiveTrueAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
                 shopId, startDate, endDate);
         return slots.stream()
                 .map(TimeSlotResponse::from)
@@ -91,7 +100,7 @@ public class TimeSlotService {
             throw new IllegalArgumentException("Geçmiş tarih veya saate slot oluşturulamaz.");
         }
 
-        Barber barber = barberRepository.findByIdAndShopIdAndDeletedFalse(barberId, shopId)
+        Barber barber = barberRepository.findByIdAndShopIdAndDeletedFalseForUpdate(barberId, shopId)
                 .orElseThrow(() -> new ResourceNotFoundException("Çalışan bulunamadı."));
 
         if (!barber.isActive()) {
@@ -104,6 +113,19 @@ public class TimeSlotService {
         boolean isOverlapping = timeSlotRepository.existsOverlappingSlot(
                 barberId, request.getSlotDate(), request.getStartTime(), request.getEndTime());
         if (isOverlapping) {
+            throw new IllegalArgumentException(
+                    "Bu çalışan için belirtilen saat aralığında çakışan bir slot bulunuyor.");
+        }
+
+        Optional<TimeSlot> existingInactiveOpt = timeSlotRepository.findByBarberIdAndSlotDateAndStartTime(
+                barberId, request.getSlotDate(), request.getStartTime());
+        if (existingInactiveOpt.isPresent()) {
+            TimeSlot reusable = existingInactiveOpt.get();
+            if (!reusable.isActive() && !reusable.isBooked()) {
+                reusable.setEndTime(request.getEndTime());
+                reusable.setActive(true);
+                return TimeSlotResponse.from(timeSlotRepository.save(reusable));
+            }
             throw new IllegalArgumentException(
                     "Bu çalışan için belirtilen saat aralığında çakışan bir slot bulunuyor.");
         }
@@ -127,8 +149,8 @@ public class TimeSlotService {
     @Transactional
     public List<TimeSlotResponse> generateSlots(
             Long shopId, Long barberId, LocalDate date, LocalTime start, LocalTime end, int duration) {
-        if (duration <= 0) {
-            throw new IllegalArgumentException("Slot süresi 0'dan büyük olmalıdır.");
+        if (duration < 5 || duration > 480) {
+            throw new IllegalArgumentException("Slot süresi 5 ile 480 dakika arasında olmalıdır.");
         }
         if (!end.isAfter(start)) {
             throw new IllegalArgumentException("Bitiş saati, başlangıç saatinden sonra olmalıdır.");
@@ -138,7 +160,7 @@ public class TimeSlotService {
             throw new IllegalArgumentException("Geçmiş tarih veya saate slot oluşturulamaz.");
         }
 
-        Barber barber = barberRepository.findByIdAndShopIdAndDeletedFalse(barberId, shopId)
+        Barber barber = barberRepository.findByIdAndShopIdAndDeletedFalseForUpdate(barberId, shopId)
                 .orElseThrow(() -> new ResourceNotFoundException("Çalışan bulunamadı."));
 
         if (!barber.isActive()) {
@@ -164,13 +186,30 @@ public class TimeSlotService {
         while (!current.plusMinutes(duration)
                 .isAfter(endDateTime)) {
             LocalDateTime slotEnd = current.plusMinutes(duration);
+            LocalTime slotStartTime = current.toLocalTime();
+            LocalTime slotEndTime = slotEnd.toLocalTime();
+
+            Optional<TimeSlot> existingOpt = timeSlotRepository
+                    .findByBarberIdAndSlotDateAndStartTime(barberId, date, slotStartTime);
+            if (existingOpt.isPresent()) {
+                TimeSlot reusable = existingOpt.get();
+                if (!reusable.isActive() && !reusable.isBooked()) {
+                    reusable.setEndTime(slotEndTime);
+                    reusable.setActive(true);
+                    slots.add(reusable);
+                    current = slotEnd;
+                    continue;
+                }
+                throw new IllegalArgumentException(
+                        "Bu çalışan için belirtilen saat aralığında çakışan bir slot bulunuyor. Lütfen önce mevcut slotları temizleyin.");
+            }
 
             TimeSlot slot = new TimeSlot();
             slot.setShop(shop);
             slot.setBarber(barber);
             slot.setSlotDate(date);
-            slot.setStartTime(current.toLocalTime());
-            slot.setEndTime(slotEnd.toLocalTime());
+            slot.setStartTime(slotStartTime);
+            slot.setEndTime(slotEndTime);
             slot.setActive(true);
             slot.setBooked(false);
 
@@ -214,7 +253,7 @@ public class TimeSlotService {
 
         // Tüm tarih aralığındaki mevcut slotları TEK sorguda çek ve bellekte grupla
         List<TimeSlot> existingSlots = timeSlotRepository
-                .findByShopIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(shopId, startDate, endDate);
+                .findByShopIdAndActiveTrueAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(shopId, startDate, endDate);
 
         Map<Long, Map<LocalDate, List<TimeSlot>>> existingByBarberAndDate = new HashMap<>();
         for (TimeSlot existing : existingSlots) {
@@ -258,6 +297,7 @@ public class TimeSlotService {
                     LocalTime slotEndTime = slotEnd.toLocalTime();
 
                     boolean overlaps = daySlots.stream()
+                            .filter(TimeSlot::isActive)
                             .anyMatch(
                                     existing -> existing.getStartTime()
                                             .isBefore(slotEndTime)
@@ -266,15 +306,26 @@ public class TimeSlotService {
                             );
 
                     if (!current.isBefore(now) && !overlaps) {
-                        toSave.add(TimeSlot.builder()
-                                .shop(shop)
-                                .barber(barber)
-                                .slotDate(date)
-                                .startTime(slotStartTime)
-                                .endTime(slotEndTime)
-                                .active(true)
-                                .booked(false)
-                                .build());
+                        Optional<TimeSlot> inactiveOpt = timeSlotRepository
+                                .findByBarberIdAndSlotDateAndStartTime(barber.getId(), date, slotStartTime);
+                        if (inactiveOpt.isPresent()) {
+                            TimeSlot reusable = inactiveOpt.get();
+                            if (!reusable.isActive() && !reusable.isBooked()) {
+                                reusable.setEndTime(slotEndTime);
+                                reusable.setActive(true);
+                                toSave.add(reusable);
+                            }
+                        } else {
+                            toSave.add(TimeSlot.builder()
+                                    .shop(shop)
+                                    .barber(barber)
+                                    .slotDate(date)
+                                    .startTime(slotStartTime)
+                                    .endTime(slotEndTime)
+                                    .active(true)
+                                    .booked(false)
+                                    .build());
+                        }
                     }
 
                     current = slotEnd;
@@ -290,7 +341,7 @@ public class TimeSlotService {
 
     @Transactional
     public void deleteSlot(Long slotId, Long shopId) {
-        TimeSlot slot = timeSlotRepository.findById(slotId)
+        TimeSlot slot = timeSlotRepository.findByIdForUpdate(slotId)
                 .orElseThrow(() -> new ResourceNotFoundException("Slot bulunamadı!"));
 
         if (!slot.getShop()
@@ -303,6 +354,12 @@ public class TimeSlotService {
             throw new IllegalStateException("Dolu olan bir slot silinemez! Önce randevuyu iptal etmelisiniz.");
         }
 
+        if (appointmentRepository.existsByTimeSlotId(slotId)) {
+            slot.setActive(false);
+            timeSlotRepository.save(slot);
+            return;
+        }
+
         timeSlotRepository.delete(slot);
     }
 
@@ -312,8 +369,10 @@ public class TimeSlotService {
             barberRepository.findByIdAndShopIdAndDeletedFalse(barberId, shopId)
                     .orElseThrow(() -> new ResourceNotFoundException("Çalışan bulunamadı."));
             timeSlotRepository.deleteUnbookedSlotsByBarberAndDate(barberId, date);
+            timeSlotRepository.deactivateUnbookedSlotsWithAppointmentsByBarberAndDate(barberId, date);
             return;
         }
         timeSlotRepository.deleteUnbookedSlotsByShopAndDate(shopId, date);
+        timeSlotRepository.deactivateUnbookedSlotsWithAppointmentsByShopAndDate(shopId, date);
     }
 }

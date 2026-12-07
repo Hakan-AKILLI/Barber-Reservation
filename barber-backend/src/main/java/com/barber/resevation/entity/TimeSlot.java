@@ -6,6 +6,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -20,12 +21,19 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 @Entity
-@Table(name = "time_slots", uniqueConstraints = {
-        @UniqueConstraint(
-                name = "uk_time_slot_barber_date_start",
-                columnNames = {"barber_id", "slot_date", "start_time"}
-        )
-})
+@Table(
+        name = "time_slots",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_time_slot_barber_date_start",
+                        columnNames = {"barber_id", "slot_date", "start_time"}
+                )
+        },
+        indexes = {
+                @Index(name = "idx_time_slots_shop_date", columnList = "shop_id, slot_date"),
+                @Index(name = "idx_time_slots_barber_date", columnList = "barber_id, slot_date")
+        }
+)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -56,7 +64,7 @@ public class TimeSlot {
     @JoinColumn(name = "shop_id", nullable = false)
     private Shop shop;
 
-    @ManyToOne(fetch = FetchType.EAGER)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "barber_id", nullable = false)
     private Barber barber;
 

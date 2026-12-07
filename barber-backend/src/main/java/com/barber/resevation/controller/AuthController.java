@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.Optional;
 
@@ -45,7 +46,7 @@ public class AuthController {
                 || !passwordEncoder.matches(request.getPassword(), adminOptional.get().getPassword())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(ErrorResponse.builder()
-                            .timestamp(LocalDateTime.now())
+                            .timestamp(LocalDateTime.now(ZoneId.of("Europe/Istanbul")))
                             .status(HttpStatus.UNAUTHORIZED.value())
                             .error(HttpStatus.UNAUTHORIZED.getReasonPhrase())
                             .message(INVALID_CREDENTIALS_MESSAGE)
