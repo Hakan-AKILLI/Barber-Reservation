@@ -2,7 +2,6 @@ package com.barber.resevation.repository;
 
 import com.barber.resevation.entity.Appointment;
 import jakarta.persistence.LockModeType;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -15,12 +14,6 @@ import java.util.Optional;
 
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
 
-    // Müşterinin kendi randevusunu iptal koduyla bulması (Kod zaten benzersiz olmalı)
-    Optional<Appointment> findByCancellationCode(String cancellationCode);
-
-    @EntityGraph(attributePaths = {"timeSlot", "barber"})
-    Optional<Appointment> findByCancellationCodeIgnoreCase(String cancellationCode);
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM Appointment a WHERE LOWER(a.cancellationCode) = LOWER(:code)")
     Optional<Appointment> findByCancellationCodeIgnoreCaseForUpdate(@Param("code") String code);
@@ -30,12 +23,6 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     Optional<Appointment> findByIdForUpdate(@Param("id") Long id);
 
     boolean existsByTimeSlotId(Long timeSlotId);
-
-    @Query("SELECT a FROM Appointment a JOIN FETCH a.timeSlot JOIN FETCH a.barber JOIN FETCH a.shop WHERE a.id = :id")
-    Optional<Appointment> findByIdWithDetails(@Param("id") Long id);
-
-    // YENİ: Belirli bir dükkanın tüm randevularını getir
-    List<Appointment> findByShopId(Long shopId);
 
     // GÜNCELLENDİ: Admin için SEÇİLEN DÜKKANIN ve seçilen günün randevularını saate göre sıralı getirir
     @Query("SELECT a FROM Appointment a JOIN FETCH a.timeSlot JOIN FETCH a.barber WHERE a.shop.id = :shopId AND a.timeSlot.slotDate = :date ORDER BY a.timeSlot.startTime ASC")

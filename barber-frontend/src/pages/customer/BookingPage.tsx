@@ -100,6 +100,15 @@ export default function BookingPage() {
     };
   }, [slug]);
 
+  useEffect(() => {
+    document.title = shop
+      ? `${shop.name} — Randevu`
+      : "Berber Randevu Sistemi";
+    return () => {
+      document.title = "Berber Randevu Sistemi";
+    };
+  }, [shop]);
+
   // Seçili gün için etkin usta (izinli değilse seçili olan, izinliyse ilk müsait usta)
   const activeBarber = useMemo(() => {
     if (barbers.length === 0) return null;
@@ -413,8 +422,14 @@ export default function BookingPage() {
         {/* SAĞ SÜTUN - FOTOĞRAF ALANI */}
         <div className="hidden lg:flex w-[35%] border-l-2 border-[#1A1A1A] relative overflow-hidden bg-[#EBE9E1]">
           <img
-            src="/barber.jpeg"
-            alt="Berber Dükkanı"
+            src={shop.coverImageUrl || "/barber.jpeg"}
+            alt={shop.name}
+            onError={(e) => {
+              const img = e.currentTarget;
+              if (!img.src.endsWith("/barber.jpeg")) {
+                img.src = "/barber.jpeg";
+              }
+            }}
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-black/20 flex items-end p-8">

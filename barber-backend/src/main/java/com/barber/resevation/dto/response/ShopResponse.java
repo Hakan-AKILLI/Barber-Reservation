@@ -12,6 +12,7 @@ public class ShopResponse {
     private String slug;
     private String phone;
     private String address;
+    private String coverImageUrl;
     private boolean active;
 
     public static ShopResponse from(Shop shop) {
@@ -24,6 +25,7 @@ public class ShopResponse {
                 .slug(shop.getSlug())
                 .phone(shop.getPhone())
                 .address(shop.getAddress())
+                .coverImageUrl(shop.getCoverImageUrl())
                 .active(shop.isActive())
                 .build();
     }

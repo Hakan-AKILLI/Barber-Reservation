@@ -17,11 +17,6 @@ import java.util.Optional;
 
 public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
 
-    // Müşteri: seçilen dükkan + seçilen ustanın o günkü boş ve aktif saatleri
-    @EntityGraph(attributePaths = "barber")
-    List<TimeSlot> findByShopIdAndBarberIdAndSlotDateAndActiveTrueAndBookedFalseOrderByStartTimeAsc(
-            Long shopId, Long barberId, LocalDate slotDate);
-
     // Pessimistic lock ile slot kilitleme (shop + barber birlikte çekilir)
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM TimeSlot t JOIN FETCH t.shop JOIN FETCH t.barber WHERE t.id = :id")
