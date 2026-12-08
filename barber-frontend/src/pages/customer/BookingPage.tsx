@@ -80,6 +80,12 @@ export default function BookingPage() {
 
     const fetchShopAndBarbers = async () => {
       if (!slug) return;
+      setShop(null);
+      setShopError(false);
+      setBarbers([]);
+      setSelectedBarberId(null);
+      setSlots([]);
+      setSelectedSlot(null);
       try {
         const shopData: Shop = await getShopBySlug(slug);
         if (!isMounted) return;

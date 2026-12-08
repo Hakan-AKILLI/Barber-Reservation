@@ -32,6 +32,11 @@ export default function AdminSettings() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
 
+  // Çift tıklama önleme
+  const [isSavingInfo, setIsSavingInfo] = useState(false);
+  const [isTogglingStatus, setIsTogglingStatus] = useState(false);
+  const [isSavingSecurity, setIsSavingSecurity] = useState(false);
+
   const showNotification = (message: string, type: 'success' | 'error' = 'success') => {
     setNotification({ message, type });
   };
@@ -69,6 +74,8 @@ export default function AdminSettings() {
 
   const handleSaveInfo = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSavingInfo) return;
+    setIsSavingInfo(true);
     try {
       await updateShopDetails(shopId, { name, phone, address });
       updateShopName(name.trim());
@@ -79,10 +86,14 @@ export default function AdminSettings() {
         extractApiErrorMessage(error, 'Bilgiler güncellenirken bir hata oluştu.'),
         'error'
       );
+    } finally {
+      setIsSavingInfo(false);
     }
   };
 
   const handleToggleActive = async () => {
+    if (isTogglingStatus) return;
+    setIsTogglingStatus(true);
     const newState = !isActive;
     try {
       await updateShopStatus(shopId, newState);
@@ -97,11 +108,15 @@ export default function AdminSettings() {
         extractApiErrorMessage(error, 'Durum güncellenirken bir hata oluştu.'),
         'error'
       );
+    } finally {
+      setIsTogglingStatus(false);
     }
   };
 
   const handleSecurityUpdate = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSavingSecurity) return;
+    setIsSavingSecurity(true);
     try {
       const result = await updateAdminSecurity(adminProfile.id, {
         username,
@@ -120,6 +135,8 @@ export default function AdminSettings() {
         extractApiErrorMessage(error, 'Güvenlik bilgileri güncellenemedi. Lütfen tekrar deneyin.'),
         'error'
       );
+    } finally {
+      setIsSavingSecurity(false);
     }
   };
 
@@ -158,13 +175,14 @@ export default function AdminSettings() {
               </div>
               <button
                 onClick={handleToggleActive}
-                className={`w-full sm:w-auto px-5 sm:px-6 py-2.5 sm:py-2 font-bold uppercase tracking-wider border-2 cursor-pointer transition-colors ${
+                disabled={isTogglingStatus}
+                className={`w-full sm:w-auto px-5 sm:px-6 py-2.5 sm:py-2 font-bold uppercase tracking-wider border-2 cursor-pointer transition-colors disabled:opacity-50 ${
                   isActive
                     ? 'border-red-600 text-red-600 hover:bg-red-600 hover:text-white'
                     : 'border-green-600 text-green-600 hover:bg-green-600 hover:text-white'
                 }`}
               >
-                {isActive ? 'Dükkanı Kapat' : 'Dükkanı Aç'}
+                {isTogglingStatus ? 'Güncelleniyor...' : isActive ? 'Dükkanı Kapat' : 'Dükkanı Aç'}
               </button>
             </div>
           </div>
@@ -212,9 +230,10 @@ export default function AdminSettings() {
               </div>
               <button
                 type="submit"
-                className="w-full bg-[#1A1A1A] text-white py-4 font-bold uppercase tracking-widest hover:bg-black transition-colors cursor-pointer mt-2"
+                disabled={isSavingInfo}
+                className="w-full bg-[#1A1A1A] text-white py-4 font-bold uppercase tracking-widest hover:bg-black transition-colors cursor-pointer mt-2 disabled:opacity-50"
               >
-                Bilgileri Kaydet
+                {isSavingInfo ? 'Kaydediliyor...' : 'Bilgileri Kaydet'}
               </button>
             </form>
           </div>
@@ -269,9 +288,10 @@ export default function AdminSettings() {
               </div>
               <button
                 type="submit"
-                className="w-full border-2 border-[#1A1A1A] text-[#1A1A1A] py-4 font-bold uppercase tracking-widest hover:bg-[#1A1A1A] hover:text-white transition-colors cursor-pointer mt-4"
+                disabled={isSavingSecurity}
+                className="w-full border-2 border-[#1A1A1A] text-[#1A1A1A] py-4 font-bold uppercase tracking-widest hover:bg-[#1A1A1A] hover:text-white transition-colors cursor-pointer mt-4 disabled:opacity-50"
               >
-                Güvenlik Bilgilerini Güncelle
+                {isSavingSecurity ? 'Güncelleniyor...' : 'Güvenlik Bilgilerini Güncelle'}
               </button>
             </form>
           </div>

@@ -13,6 +13,7 @@ import com.barber.resevation.repository.AppointmentRepository;
 import com.barber.resevation.repository.BarberRepository;
 import com.barber.resevation.repository.ShopRepository;
 import com.barber.resevation.repository.TimeSlotRepository;
+import com.barber.resevation.util.PhoneNumberUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,10 +22,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -84,7 +87,7 @@ public class BarberService {
                 .shop(shop)
                 .name(request.getName()
                         .trim())
-                .phone(normalizeOptional(request.getPhone()))
+                .phone(normalizeOptionalPhone(request.getPhone()))
                 .specialty(normalizeOptional(request.getSpecialty()))
                 .defaultStartTime(startTime)
                 .defaultEndTime(endTime)
@@ -103,7 +106,7 @@ public class BarberService {
 
         barber.setName(request.getName()
                 .trim());
-        barber.setPhone(normalizeOptional(request.getPhone()));
+        barber.setPhone(normalizeOptionalPhone(request.getPhone()));
         barber.setSpecialty(normalizeOptional(request.getSpecialty()));
 
         if (request.getDefaultStartTime() != null && request.getDefaultEndTime() != null) {
@@ -164,7 +167,7 @@ public class BarberService {
         Map<Long, Appointment> conflictsById = new LinkedHashMap<>();
         if (leaveStart != null && leaveEnd != null) {
             for (Appointment app : appointmentRepository.findConfirmedAppointmentsByBarberAndDateRange(
-                    barberId, leaveStart, leaveEnd)) {
+                    barberId, leaveStart, leaveEnd, today, now.toLocalTime())) {
                 conflictsById.put(app.getId(), app);
             }
         }
@@ -194,24 +197,44 @@ public class BarberService {
             whatsAppNotificationService.sendAppointmentCancellation(app.getCustomerPhone());
         }
 
-        // Tarih aralıklı izindeki boş slotları temizle / pasife al
+        // Tarih aralıklı izindeki ileri tarihli boş slotları temizle / pasife al
         if (leaveStart != null && leaveEnd != null) {
-            timeSlotRepository.deleteUnbookedSlotsByBarberAndDateRange(barberId, leaveStart, leaveEnd);
-            timeSlotRepository.deactivateUnbookedSlotsWithAppointmentsByBarberAndDateRange(barberId, leaveStart, leaveEnd);
+            LocalDate effectiveLeaveStart = leaveStart.isBefore(today) ? today : leaveStart;
+            if (!leaveEnd.isBefore(effectiveLeaveStart)) {
+                timeSlotRepository.deleteUnbookedSlotsByBarberAndDateRange(barberId, effectiveLeaveStart, leaveEnd);
+                timeSlotRepository.deactivateUnbookedSlotsWithAppointmentsByBarberAndDateRange(
+                        barberId, effectiveLeaveStart, leaveEnd);
+            }
         }
 
         // Haftalık izin günündeki ileri tarihli boş slotları temizle / pasife al
         if (request.getDayOff() != null) {
             List<TimeSlot> futureUnbookedSlots = timeSlotRepository
                     .findByBarberIdAndSlotDateGreaterThanEqualAndBookedFalseAndActiveTrue(barberId, today);
-            for (TimeSlot slot : futureUnbookedSlots) {
-                if (slot.getSlotDate().getDayOfWeek() == request.getDayOff()) {
-                    if (appointmentRepository.existsByTimeSlotId(slot.getId())) {
+            List<TimeSlot> dayOffSlots = futureUnbookedSlots.stream()
+                    .filter(slot -> slot.getSlotDate().getDayOfWeek() == request.getDayOff())
+                    .toList();
+
+            if (!dayOffSlots.isEmpty()) {
+                Set<Long> slotsWithAppointments = appointmentRepository.findTimeSlotIdsWithAppointments(
+                        dayOffSlots.stream().map(TimeSlot::getId).toList());
+                List<TimeSlot> toDeactivate = new ArrayList<>();
+                List<TimeSlot> toDelete = new ArrayList<>();
+
+                for (TimeSlot slot : dayOffSlots) {
+                    if (slotsWithAppointments.contains(slot.getId())) {
                         slot.setActive(false);
-                        timeSlotRepository.save(slot);
+                        toDeactivate.add(slot);
                     } else {
-                        timeSlotRepository.delete(slot);
+                        toDelete.add(slot);
                     }
+                }
+
+                if (!toDeactivate.isEmpty()) {
+                    timeSlotRepository.saveAll(toDeactivate);
+                }
+                if (!toDelete.isEmpty()) {
+                    timeSlotRepository.deleteAll(toDelete);
                 }
             }
         }
@@ -275,6 +298,11 @@ public class BarberService {
             return null;
         }
         return value.trim();
+    }
+
+    private String normalizeOptionalPhone(String value) {
+        String trimmed = normalizeOptional(value);
+        return trimmed == null ? null : PhoneNumberUtil.normalizeTurkishMobile(trimmed);
     }
 
     private BarberResponse toResponse(Barber barber) {

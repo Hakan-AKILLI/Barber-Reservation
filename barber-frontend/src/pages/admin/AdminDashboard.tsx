@@ -65,6 +65,22 @@ const shiftDate = (dateStr: string, deltaDays: number): string => {
   return formatDateISO(new Date(year, month - 1, day + deltaDays));
 };
 
+const formatDateDayLabel = (dateStr: string): string => {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const target = new Date(year, month - 1, day);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.round((target.getTime() - today.getTime()) / 86_400_000);
+
+  const rawWeekday = target.toLocaleDateString("tr-TR", { weekday: "long" });
+  const weekday = rawWeekday.charAt(0).toUpperCase() + rawWeekday.slice(1);
+
+  if (diffDays === -1) return `Dün, ${weekday}`;
+  if (diffDays === 0) return `Bugün, ${weekday}`;
+  if (diffDays === 1) return `Yarın, ${weekday}`;
+  return weekday;
+};
+
 const toHourMinute = (time: string): string => time.slice(0, 5);
 
 const getStatusStyle = (status: string): string => {
@@ -584,7 +600,7 @@ export default function AdminDashboard() {
               ›
             </button>
             <h3 className="text-sm sm:text-lg font-bold uppercase tracking-wider text-[#1A1A1A] sm:ml-2">
-              GÜNLÜK ZAMAN ÇİZELGESİ • {selectedDate}
+              GÜNLÜK ZAMAN ÇİZELGESİ • {selectedDate} ({formatDateDayLabel(selectedDate)})
             </h3>
           </div>
         </div>

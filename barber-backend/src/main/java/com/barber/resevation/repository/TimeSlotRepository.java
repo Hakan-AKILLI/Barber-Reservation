@@ -27,6 +27,11 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
     List<TimeSlot> findByShopIdAndActiveTrueAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
             Long shopId, LocalDate startDate, LocalDate endDate);
 
+    // Admin: toplu slot üretiminde aktif + pasif tüm mevcut slotları tek sorguda çekmek için
+    @EntityGraph(attributePaths = "barber")
+    List<TimeSlot> findByShopIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
+            Long shopId, LocalDate startDate, LocalDate endDate);
+
     // Admin: sadece belirli bir çalışanın tarih aralığındaki aktif slotları
     @EntityGraph(attributePaths = "barber")
     List<TimeSlot> findByShopIdAndBarberIdAndActiveTrueAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(
@@ -35,6 +40,8 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
     @EntityGraph(attributePaths = "barber")
     List<TimeSlot> findByShopIdAndBarberIdAndSlotDateAndActiveTrueOrderByStartTimeAsc(
             Long shopId, Long barberId, LocalDate slotDate);
+
+    List<TimeSlot> findByBarberIdAndSlotDate(Long barberId, LocalDate slotDate);
 
     Optional<TimeSlot> findByBarberIdAndSlotDateAndStartTime(
             Long barberId, LocalDate slotDate, LocalTime startTime);

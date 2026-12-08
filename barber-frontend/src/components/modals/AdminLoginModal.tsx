@@ -17,6 +17,13 @@ export default function AdminLoginModal({ isOpen, onClose, slug }: Props) {
 
   if (!isOpen) return null;
 
+  const handleClose = () => {
+    setAdminUsername("");
+    setAdminPassword("");
+    setLoginError(false);
+    onClose();
+  };
+
   const handleAdminLogin = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!adminUsername || !adminPassword) {
@@ -35,6 +42,9 @@ export default function AdminLoginModal({ isOpen, onClose, slug }: Props) {
         "adminToken",
         typeof token === "string" ? token : JSON.stringify(token),
       );
+      setAdminUsername("");
+      setAdminPassword("");
+      setLoginError(false);
       onClose();
       navigate(`/${slug}/admin`);
     } catch (error) {
@@ -99,7 +109,7 @@ export default function AdminLoginModal({ isOpen, onClose, slug }: Props) {
           <div className="flex gap-3 sm:gap-4 pt-4">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className="flex-1 border-2 border-[#1A1A1A] py-3 text-sm sm:text-base font-bold text-[#1A1A1A] hover:bg-gray-200 transition-colors cursor-pointer"
             >
               İptal

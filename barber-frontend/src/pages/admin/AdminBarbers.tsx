@@ -11,6 +11,7 @@ import {
 } from '../../services/api';
 import type { Barber, DayOfWeek } from '../../types';
 import type { AdminOutletContext } from './AdminLayout';
+import { normalizeTurkishPhone } from '../../utils/phone';
 
 const DAY_LABELS: Record<DayOfWeek, string> = {
   MONDAY: 'Pazartesi',
@@ -63,6 +64,7 @@ export default function AdminBarbers() {
   const [formEnd, setFormEnd] = useState('20:00');
   const [formDuration, setFormDuration] = useState('45');
   const [formDayOff, setFormDayOff] = useState<string>('SUNDAY');
+  const [formError, setFormError] = useState<string | null>(null);
   const [isSavingForm, setIsSavingForm] = useState(false);
 
   // Saatler / İzin Modalı
@@ -121,6 +123,7 @@ export default function AdminBarbers() {
     setFormEnd('20:00');
     setFormDuration('45');
     setFormDayOff('SUNDAY');
+    setFormError(null);
     setIsFormModalOpen(true);
   };
 
@@ -133,6 +136,7 @@ export default function AdminBarbers() {
     setFormEnd(toHM(barber.defaultEndTime));
     setFormDuration(String(barber.defaultSlotDuration ?? 45));
     setFormDayOff(barber.dayOff ?? '');
+    setFormError(null);
     setIsFormModalOpen(true);
   };
 
@@ -151,12 +155,24 @@ export default function AdminBarbers() {
     e.preventDefault();
     if (!formName.trim()) return;
 
+    const trimmedPhone = formPhone.trim();
+    let normalizedPhone: string | undefined;
+    if (trimmedPhone) {
+      const parsed = normalizeTurkishPhone(trimmedPhone);
+      if (!parsed) {
+        setFormError('Geçerli bir Türkiye cep telefonu giriniz (Örn: 05XX XXX XX XX).');
+        return;
+      }
+      normalizedPhone = parsed;
+    }
+
+    setFormError(null);
     setIsSavingForm(true);
     setFeedback(null);
     try {
       const basePayload = {
         name: formName.trim(),
-        phone: formPhone.trim() || undefined,
+        phone: normalizedPhone,
         specialty: formSpecialty.trim() || undefined,
       };
 
@@ -353,7 +369,9 @@ export default function AdminBarbers() {
                         }`}
                       >
                         {barber.name}
-                        {barber.phone ? ` • ${barber.phone}` : ''}
+                        {barber.phone
+                          ? ` • ${normalizeTurkishPhone(barber.phone) ?? barber.phone}`
+                          : ''}
                       </span>
 
                       {isPassive ? (
@@ -446,6 +464,12 @@ export default function AdminBarbers() {
             </h3>
 
             <form onSubmit={handleFormSubmit} className="space-y-4">
+              {formError && (
+                <div className="bg-red-100 border-2 border-red-600 text-red-700 p-3 text-xs font-bold uppercase tracking-wide">
+                  {formError}
+                </div>
+              )}
+
               <div>
                 <label className="block text-sm font-bold mb-1">Ad / Usta Adı *</label>
                 <input
@@ -463,7 +487,10 @@ export default function AdminBarbers() {
                 <input
                   type="tel"
                   value={formPhone}
-                  onChange={(e) => setFormPhone(e.target.value)}
+                  onChange={(e) => {
+                    setFormPhone(e.target.value);
+                    setFormError(null);
+                  }}
                   placeholder="05XX XXX XX XX"
                   className="w-full border border-gray-300 p-3 text-base bg-white outline-none focus:border-[#1A1A1A]"
                 />

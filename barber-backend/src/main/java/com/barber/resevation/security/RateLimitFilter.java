@@ -27,6 +27,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final int LOGIN_LIMIT_PER_MIN = 10;
     private static final int CANCEL_LIMIT_PER_MIN = 10;
     private static final int BOOKING_LIMIT_PER_MIN = 20;
+    private static final int PLATFORM_LIMIT_PER_MIN = 10;
     private static final int CLEANUP_EVERY_N_REQUESTS = 200;
     private static final int MAX_TRACKED_KEYS = 10_000;
 
@@ -93,6 +94,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
         if (HttpMethod.POST.matches(method) && "/api/v1/appointments".equals(uri)) {
             return new RuleMatch("book", BOOKING_LIMIT_PER_MIN);
+        }
+        if ("/api/v1/platform".equals(uri) || uri.startsWith("/api/v1/platform/")) {
+            return new RuleMatch("platform", PLATFORM_LIMIT_PER_MIN);
         }
         return null;
     }

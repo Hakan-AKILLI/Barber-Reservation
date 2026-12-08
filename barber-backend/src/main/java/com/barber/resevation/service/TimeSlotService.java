@@ -179,6 +179,11 @@ public class TimeSlotService {
         Shop shop = shopRepository.findById(shopId)
                 .orElseThrow(() -> new ResourceNotFoundException("Dükkan bulunamadı!"));
 
+        Map<LocalTime, TimeSlot> existingByStartTime = new HashMap<>();
+        for (TimeSlot existing : timeSlotRepository.findByBarberIdAndSlotDate(barberId, date)) {
+            existingByStartTime.put(existing.getStartTime(), existing);
+        }
+
         List<TimeSlot> slots = new ArrayList<>();
         LocalDateTime current = LocalDateTime.of(date, start);
         LocalDateTime endDateTime = LocalDateTime.of(date, end);
@@ -189,10 +194,8 @@ public class TimeSlotService {
             LocalTime slotStartTime = current.toLocalTime();
             LocalTime slotEndTime = slotEnd.toLocalTime();
 
-            Optional<TimeSlot> existingOpt = timeSlotRepository
-                    .findByBarberIdAndSlotDateAndStartTime(barberId, date, slotStartTime);
-            if (existingOpt.isPresent()) {
-                TimeSlot reusable = existingOpt.get();
+            TimeSlot reusable = existingByStartTime.get(slotStartTime);
+            if (reusable != null) {
                 if (!reusable.isActive() && !reusable.isBooked()) {
                     reusable.setEndTime(slotEndTime);
                     reusable.setActive(true);
@@ -242,7 +245,7 @@ public class TimeSlotService {
             throw new IllegalArgumentException("Tek seferde en fazla 31 günlük slot üretilebilir.");
         }
 
-        Shop shop = shopRepository.findById(shopId)
+        Shop shop = shopRepository.findByIdForUpdate(shopId)
                 .orElseThrow(() -> new ResourceNotFoundException("Dükkan bulunamadı!"));
 
         List<Barber> activeBarbers = barberRepository
@@ -251,17 +254,23 @@ public class TimeSlotService {
             throw new IllegalArgumentException("Slot üretilecek aktif çalışan bulunamadı.");
         }
 
-        // Tüm tarih aralığındaki mevcut slotları TEK sorguda çek ve bellekte grupla
+        // Tüm tarih aralığındaki mevcut slotları (aktif + pasif) TEK sorguda çek ve bellekte grupla
         List<TimeSlot> existingSlots = timeSlotRepository
-                .findByShopIdAndActiveTrueAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(shopId, startDate, endDate);
+                .findByShopIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(shopId, startDate, endDate);
 
         Map<Long, Map<LocalDate, List<TimeSlot>>> existingByBarberAndDate = new HashMap<>();
+        Map<Long, Map<LocalDate, Map<LocalTime, TimeSlot>>> existingByBarberDateStart = new HashMap<>();
         for (TimeSlot existing : existingSlots) {
+            Long existingBarberId = existing.getBarber().getId();
+            LocalDate slotDate = existing.getSlotDate();
             existingByBarberAndDate
-                    .computeIfAbsent(existing.getBarber()
-                            .getId(), k -> new HashMap<>())
-                    .computeIfAbsent(existing.getSlotDate(), k -> new ArrayList<>())
+                    .computeIfAbsent(existingBarberId, k -> new HashMap<>())
+                    .computeIfAbsent(slotDate, k -> new ArrayList<>())
                     .add(existing);
+            existingByBarberDateStart
+                    .computeIfAbsent(existingBarberId, k -> new HashMap<>())
+                    .computeIfAbsent(slotDate, k -> new HashMap<>())
+                    .put(existing.getStartTime(), existing);
         }
 
         LocalDateTime now = LocalDateTime.now(SHOP_ZONE);
@@ -286,6 +295,9 @@ public class TimeSlotService {
                 List<TimeSlot> daySlots = existingByBarberAndDate
                         .getOrDefault(barber.getId(), Collections.emptyMap())
                         .getOrDefault(date, Collections.emptyList());
+                Map<LocalTime, TimeSlot> daySlotsByStart = existingByBarberDateStart
+                        .getOrDefault(barber.getId(), Collections.emptyMap())
+                        .getOrDefault(date, Collections.emptyMap());
 
                 LocalDateTime current = LocalDateTime.of(date, start);
                 LocalDateTime endDateTime = LocalDateTime.of(date, end);
@@ -306,10 +318,8 @@ public class TimeSlotService {
                             );
 
                     if (!current.isBefore(now) && !overlaps) {
-                        Optional<TimeSlot> inactiveOpt = timeSlotRepository
-                                .findByBarberIdAndSlotDateAndStartTime(barber.getId(), date, slotStartTime);
-                        if (inactiveOpt.isPresent()) {
-                            TimeSlot reusable = inactiveOpt.get();
+                        TimeSlot reusable = daySlotsByStart.get(slotStartTime);
+                        if (reusable != null) {
                             if (!reusable.isActive() && !reusable.isBooked()) {
                                 reusable.setEndTime(slotEndTime);
                                 reusable.setActive(true);

@@ -27,6 +27,10 @@ api.interceptors.response.use(
       !error.config?.url?.includes("/auth/login")
     ) {
       localStorage.removeItem("adminToken");
+      if (/^\/[^/]+\/admin(\/|$)/.test(window.location.pathname)) {
+        const shopSlug = window.location.pathname.split("/")[1];
+        window.location.replace(shopSlug ? `/${shopSlug}` : "/");
+      }
     }
     return Promise.reject(error);
   },
@@ -201,7 +205,9 @@ export const deleteSlot = async (slotId: number, shopId: number) => {
 };
 // 4.Randevu İptal (DELETE /api/v1/appointments/cancel/{cancellationCode})
 export const cancelAppointment = async (cancellationCode: string) => {
-  const response = await api.delete(`/appointments/cancel/${cancellationCode}`);
+  const response = await api.delete(
+    `/appointments/cancel/${encodeURIComponent(cancellationCode)}`,
+  );
   return response.data;
 };
 // --- AYARLAR VE GÜNCELLEME İÇİN YENİ TİPLER ---

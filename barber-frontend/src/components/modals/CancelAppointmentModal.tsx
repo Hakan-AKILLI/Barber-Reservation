@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { cancelAppointment, extractApiErrorMessage } from "../../services/api";
 
 interface Props {
@@ -21,6 +21,15 @@ export default function CancelAppointmentModal({
     type: "success" | "error";
     text: string;
   } | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
 
   if (!isOpen) return null;
 
@@ -50,7 +59,11 @@ export default function CancelAppointmentModal({
       setCancelCode("");
       setStep("form");
 
-      setTimeout(() => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+      closeTimerRef.current = window.setTimeout(() => {
+        closeTimerRef.current = null;
         handleClose();
       }, 2500);
     } catch (error) {
@@ -68,6 +81,10 @@ export default function CancelAppointmentModal({
     }
   };
   const handleClose = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
     setStep("form");
     setCancelCode("");
     setMessage(null);
