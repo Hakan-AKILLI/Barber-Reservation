@@ -9,10 +9,31 @@ import BlacklistPage from "./pages/admin/BlacklistPage";
 import AdminBarbers from "./pages/admin/AdminBarbers";
 
 export default function App() {
+  const defaultShopSlug = import.meta.env.VITE_DEFAULT_SHOP_SLUG?.trim();
+
   return (
     <Routes>
-      {/* Kök adres varsayılan dükkana yönlenir */}
-      <Route path="/" element={<Navigate to="/Admin-Shop" replace />} />
+      {/* Kök adres varsayılan dükkan tanımlıysa oraya yönlenir, yoksa açılış ekranı gösterir */}
+      <Route
+        path="/"
+        element={
+          defaultShopSlug ? (
+            <Navigate to={`/${defaultShopSlug}`} replace />
+          ) : (
+            <div className="min-h-dvh bg-[#F6F5EFFF] flex items-center justify-center p-6">
+              <div className="max-w-lg w-full bg-white border-4 border-[#1A1A1A] p-6 sm:p-10 text-center shadow-[6px_6px_0px_0px_rgba(26,26,26,1)]">
+                <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tighter text-[#1A1A1A] mb-3">
+                  BERBER RANDEVU SİSTEMİ
+                </h1>
+                <p className="text-gray-600 font-bold text-sm sm:text-base">
+                  Randevu almak için berberinizin paylaştığı özel bağlantıyı
+                  kullanın.
+                </p>
+              </div>
+            </div>
+          )
+        }
+      />
 
       {/* Müşteri Randevu Sayfası */}
       <Route path="/:slug" element={<BookingPage />} />

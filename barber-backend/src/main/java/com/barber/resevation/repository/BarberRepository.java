@@ -20,8 +20,6 @@ public interface BarberRepository extends JpaRepository<Barber, Long> {
     // Müşteri sayfası & toplu slot üretimi: sadece aktif ve silinmemiş çalışanlar
     List<Barber> findByShopIdAndActiveTrueAndDeletedFalseOrderByIdAsc(Long shopId);
 
-    Optional<Barber> findByIdAndDeletedFalse(Long id);
-
     Optional<Barber> findByIdAndShopIdAndDeletedFalse(Long id, Long shopId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

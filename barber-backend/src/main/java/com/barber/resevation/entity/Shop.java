@@ -30,6 +30,9 @@ public class Shop {
 
     private String address;
 
+    @Column(length = 500)
+    private String coverImageUrl;
+
     // Dükkanın aktif olup olmadığını kontrol etmek için
     @Builder.Default
     private boolean isActive = true;

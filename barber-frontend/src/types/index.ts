@@ -13,6 +13,7 @@ export interface Shop {
   slug: string;
   phone: string;
   address: string;
+  coverImageUrl?: string | null;
   active: boolean;
 }
 
