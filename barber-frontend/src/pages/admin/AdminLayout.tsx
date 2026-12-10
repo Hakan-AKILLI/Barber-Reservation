@@ -46,7 +46,7 @@ export default function AdminLayout() {
         const profile = await getCurrentAdmin();
         if (!isMounted) return;
 
-        if (slug && profile.shopSlug !== slug) {
+        if (slug && profile.shopSlug.toLowerCase() !== slug.toLowerCase()) {
           navigate(`/${profile.shopSlug}/admin`, { replace: true });
           return;
         }

@@ -9,8 +9,10 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
 
@@ -76,12 +78,17 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             @Param("today") LocalDate today,
             @Param("nowTime") LocalTime nowTime);
 
-    // İzin tarih aralığına denk gelen aktif randevular
-    @Query("SELECT a FROM Appointment a JOIN FETCH a.timeSlot WHERE a.barber.id = :barberId AND a.status = 'CONFIRMED' AND a.timeSlot.slotDate BETWEEN :startDate AND :endDate")
+    // İzin tarih aralığına denk gelen gelecek tarihli aktif randevular
+    @Query("SELECT a FROM Appointment a JOIN FETCH a.timeSlot WHERE a.barber.id = :barberId AND a.status = 'CONFIRMED' AND a.timeSlot.slotDate BETWEEN :startDate AND :endDate AND (a.timeSlot.slotDate > :today OR (a.timeSlot.slotDate = :today AND a.timeSlot.startTime >= :nowTime))")
     List<Appointment> findConfirmedAppointmentsByBarberAndDateRange(
             @Param("barberId") Long barberId,
             @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate);
+            @Param("endDate") LocalDate endDate,
+            @Param("today") LocalDate today,
+            @Param("nowTime") LocalTime nowTime);
+
+    @Query("SELECT DISTINCT a.timeSlot.id FROM Appointment a WHERE a.timeSlot.id IN :slotIds")
+    Set<Long> findTimeSlotIdsWithAppointments(@Param("slotIds") Collection<Long> slotIds);
 
     @Query("SELECT a.barber.id, COUNT(a) FROM Appointment a WHERE a.shop.id = :shopId AND a.status = 'CONFIRMED' AND (a.timeSlot.slotDate > :today OR (a.timeSlot.slotDate = :today AND a.timeSlot.startTime >= :nowTime)) GROUP BY a.barber.id")
     List<Object[]> countFutureConfirmedAppointmentsByShopGroupedByBarber(

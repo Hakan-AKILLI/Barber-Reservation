@@ -1,4 +1,4 @@
-import { useState, useEffect, type SyntheticEvent } from "react";
+import { useState, useEffect, useRef, type SyntheticEvent } from "react";
 import { useParams, useNavigate, useOutletContext } from "react-router-dom";
 import {
   getAdminAppointments,
@@ -36,7 +36,9 @@ export default function AdminCalendar() {
     Appointment[]
   >([]);
   const [selectedDaySlots, setSelectedDaySlots] = useState<TimeSlot[]>([]);
+  const [loadingDayDetails, setLoadingDayDetails] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const dayRequestIdRef = useRef(0);
 
   const [quickBarberId, setQuickBarberId] = useState<string>("");
   const [quickStart, setQuickStart] = useState("");
@@ -139,10 +141,15 @@ export default function AdminCalendar() {
 
   const handleDayClick = async (dayNumber: number) => {
     const formattedDate = `${year}-${String(month + 1).padStart(2, "0")}-${String(dayNumber).padStart(2, "0")}`;
+    const requestId = ++dayRequestIdRef.current;
+
     setSelectedDateStr(formattedDate);
     if (selectedBarberFilter !== "ALL") {
       setQuickBarberId(String(selectedBarberFilter));
     }
+    setSelectedDayAppointments([]);
+    setSelectedDaySlots([]);
+    setLoadingDayDetails(true);
     setIsDrawerOpen(true);
 
     try {
@@ -150,10 +157,16 @@ export default function AdminCalendar() {
         getAdminAppointments(shopId, formattedDate, barberIdParam),
         getAdminSlots(shopId, formattedDate, undefined, barberIdParam),
       ]);
-      setSelectedDayAppointments(appData);
-      setSelectedDaySlots(slotData.filter((s: TimeSlot) => !s.booked));
+      if (dayRequestIdRef.current === requestId) {
+        setSelectedDayAppointments(appData);
+        setSelectedDaySlots(slotData.filter((s: TimeSlot) => !s.booked));
+      }
     } catch (error) {
       console.error("Gün detayları çekilemedi:", error);
+    } finally {
+      if (dayRequestIdRef.current === requestId) {
+        setLoadingDayDetails(false);
+      }
     }
   };
 
@@ -512,7 +525,11 @@ export default function AdminCalendar() {
                 <h4 className="font-black text-sm uppercase tracking-wider text-[#1A1A1A]">
                   O Günün Çizelgesi
                 </h4>
-                {selectedDayAppointments.length === 0 &&
+                {loadingDayDetails ? (
+                  <p className="text-gray-500 font-bold text-sm py-4 animate-pulse">
+                    Gün detayları yükleniyor...
+                  </p>
+                ) : selectedDayAppointments.length === 0 &&
                 selectedDaySlots.length === 0 ? (
                   <p className="text-gray-400 font-medium text-sm py-4">
                     Bu gün için herhangi bir slot veya randevu bulunmuyor.

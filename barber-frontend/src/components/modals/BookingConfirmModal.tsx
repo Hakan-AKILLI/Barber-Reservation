@@ -71,10 +71,13 @@ export default function BookingConfirmModal({
   };
 
   const handleCopy = async () => {
-    if (pnrCode) {
+    if (!pnrCode || !navigator.clipboard?.writeText) return;
+    try {
       await navigator.clipboard.writeText(pnrCode);
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2000);
+    } catch {
+      // Pano erişimi reddedilirse sessizce geç
     }
   };
 
@@ -102,7 +105,13 @@ export default function BookingConfirmModal({
           </div>
 
           {!pnrCode && (
-            <div className="space-y-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleBook();
+              }}
+              className="space-y-4"
+            >
               {/* TASARIMA UYGUN HATA MESAJI KUTUSU */}
               {errorMessage && (
                 <div className="bg-red-100 border-2 border-red-600 text-red-600 p-3 font-bold text-sm uppercase tracking-wide">
@@ -157,20 +166,21 @@ export default function BookingConfirmModal({
               </div>
               <div className="flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 pt-3 sm:pt-4">
                 <button
+                  type="button"
                   onClick={handleResetAndClose}
                   className="w-full sm:flex-1 border-2 border-[#1A1A1A] py-3 text-sm sm:text-base font-bold text-[#1A1A1A] hover:bg-gray-200 cursor-pointer uppercase"
                 >
                   İptal
                 </button>
                 <button
-                  onClick={handleBook}
+                  type="submit"
                   disabled={isBooking}
                   className="w-full sm:flex-1 bg-[#1A1A1A] border-2 border-[#1A1A1A] text-white py-3 text-sm sm:text-base font-bold hover:bg-black disabled:opacity-50 cursor-pointer uppercase"
                 >
                   {isBooking ? "Onaylanıyor..." : "Randevuyu Onayla"}
                 </button>
               </div>
-            </div>
+            </form>
           )}
         </div>
 

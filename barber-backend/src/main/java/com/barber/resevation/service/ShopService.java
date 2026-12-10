@@ -46,9 +46,9 @@ public class ShopService {
         Shop shop = shopRepository.findById(shopId)
                 .orElseThrow(() -> new ResourceNotFoundException("Dükkan bulunamadı!"));
 
-        shop.setName(request.getName());
-        shop.setPhone(request.getPhone());
-        shop.setAddress(request.getAddress());
+        shop.setName(request.getName().trim());
+        shop.setPhone(normalizeOptional(request.getPhone()));
+        shop.setAddress(normalizeOptional(request.getAddress()));
 
         return shopRepository.save(shop);
     }

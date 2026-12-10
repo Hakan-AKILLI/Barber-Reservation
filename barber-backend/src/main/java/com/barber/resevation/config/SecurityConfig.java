@@ -92,18 +92,19 @@ public class SecurityConfig {
                         })
                 )
                 .authorizeHttpRequests(auth -> {
-                    auth.requestMatchers("/api/v1/auth/login", "/api/v1/slots/available", "/api/v1/appointments/**").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/health", "/api/v1/slots/available", "/api/v1/shops/**").permitAll();
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/appointments").permitAll();
+                    auth.requestMatchers(HttpMethod.DELETE, "/api/v1/appointments/cancel/*").permitAll();
                     if (swaggerEnabled) {
                         auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
                     }
                     auth.requestMatchers("/api/v1/platform/**").hasRole("PLATFORM");
-                    auth.requestMatchers(HttpMethod.GET, "/api/v1/shops/**").permitAll();
                     auth.requestMatchers("/api/v1/admin/**", "/api/v1/shops/**").hasRole("ADMIN");
                     auth.anyRequest().authenticated();
                 })
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(platformApiKeyFilter, JwtAuthFilter.class)
-                .addFilterBefore(rateLimitFilter, JwtAuthFilter.class);
+                .addFilterBefore(rateLimitFilter, PlatformApiKeyFilter.class);
 
         return http.build();
     }
