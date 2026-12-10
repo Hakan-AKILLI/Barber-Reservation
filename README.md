@@ -1,88 +1,93 @@
+<p align="right">
+  <img src="https://img.shields.io/badge/EN-active-0A66C2?style=flat-square" height="20" alt="English" />
+  <a href="./README.tr.md"><img src="https://img.shields.io/badge/TR-T%C3%BCrk%C3%A7e-555555?style=flat-square" height="20" alt="Türkçe" /></a>
+</p>
+
 # Barber Reservation
 
-Çoklu dükkan (multi-tenant) ve çoklu çalışan (berber/usta) destekli, uçtan uca berber randevu yönetim sistemi. Müşteriler dükkana özel bağlantıdan (`/:slug`) usta ve uygun saat seçerek randevu alabilir ya da iptal koduyla randevusunu iptal edebilir; berberler ise yönetim panelinden (`/:slug/admin`) günlük zaman çizelgesini, aylık takvimi, çalışma saatlerini, çalışanları, kara listeyi ve dükkan ayarlarını yönetir.
+An end-to-end barbershop appointment management system supporting multi-tenancy (multiple shops) and multiple staff members (barbers). Customers can book an appointment by selecting a barber and an available time slot from a shop-specific link (`/:slug`), or cancel their appointment using a cancellation code; barbers manage their daily timeline, monthly calendar, working hours, staff, blacklist, and shop settings from the admin panel (`/:slug/admin`).
 
-Backend Java 21 + Spring Boot 4.1.1 REST API olarak, frontend React 19 + TypeScript + Vite + Tailwind CSS v4 tek sayfalık uygulama (SPA) olarak geliştirilmiştir.
+The backend is built as a Java 21 + Spring Boot 4.1.1 REST API, and the frontend is built as a React 19 + TypeScript + Vite + Tailwind CSS v4 single-page application (SPA).
 
-## Özellikler
+## Features
 
-**Müşteri tarafı**
-- Dükkana özel adres (`/:slug`), dükkana özel kapak fotoğrafı ve dinamik sayfa başlığı
-- Kök adres (`/`) `VITE_DEFAULT_SHOP_SLUG` tanımlıysa ilgili dükkana yönlenir, tanımlı değilse açılış ekranı gösterir
-- Aktif çalışan (usta) seçimi (`PublicBarberResponse` üzerinden; çalışan telefon numaraları müşteriye açılmaz) ve seçilen güne ait müsait saatlerin listelenmesi
-- Hizmet seçimi ile randevu oluşturma ve üretilen PNR / iptal kodu ile tek tıkla randevu iptali
-- Mobil uyumlu (responsive) arayüz
-- Twilio WhatsApp API üzerinden randevu onay ve otomatik hatırlatma mesajları
+**Customer side**
+- Shop-specific URL (`/:slug`), shop-specific cover image, and dynamic page title
+- Root route (`/`) redirects to the corresponding shop if `VITE_DEFAULT_SHOP_SLUG` is defined, or displays a landing screen otherwise
+- Active staff (barber) selection (via `PublicBarberResponse`; barber phone numbers are not exposed to customers) and listing of available slots for the selected date
+- Appointment booking with service selection and one-click cancellation via the generated PNR / cancellation code
+- Mobile-friendly (responsive) UI
+- Appointment confirmation and automated reminder messages via Twilio WhatsApp API
 
-**Berber / yönetici tarafı (`/:slug/admin`)**
-- JWT tabanlı giriş, `/auth/me` profil doğrulaması ve geçersiz oturumda (401) otomatik olarak dükkanın müşteri sayfasına yönlendirme
-- **Günlük Zaman Çizelgesi:** Tarih (`Dün`, `Bugün`, `Yarın` ve gün adı gösterimi) ve çalışan filtresi, özet kartlar (`Onaylı Randevular`, `Boş Slotlar`, `İptal`), randevu durumu güncelleme (`CONFIRMED`, `CANCELLED`, `COMPLETED`), müşteriyi kara listeye alma
-- **Takvim:** Tarih aralığına göre aylık randevu ve slot özeti, gün detayı görünümü
-- **Çalışma Saatleri (Slot Yönetimi):** Tekli slot oluşturma, tek çalışan için günlük toplu slot üretme (`/admin/generate`), tüm aktif çalışanlar için tarih aralığında tek tıkla toplu slot üretme (`/admin/generate-all`), tekil slot silme (randevu ilişkisi varsa güvenli pasife alma) ve boş slotları temizleyerek günü kapatma
-- **Çalışanlar (Usta Yönetimi):** Çalışan ekleme, düzenleme, aktif/pasif yapma, varsayılan çalışma saatleri / slot süresi / haftalık izin günü ve tarih aralıklı izin tanımlama (ileri tarihli çakışan randevular için kontrollü iptal), silme (ileri tarihli aktif randevuları iptal ederek soft-delete)
-- **Kara Liste:** Normalize edilmiş Türk mobil telefon formatıyla kara listeye ekleme, listeleme ve engel kaldırma
-- **Ayarlar:** Dükkan adı, telefon, adres güncelleme, dükkan açık/kapalı durumu ve yönetici kullanıcı adı / parola güncelleme (yeni JWT üretir)
+**Barber / admin side (`/:slug/admin`)**
+- JWT-based login, `/auth/me` profile verification, and automatic redirect to the shop's customer page on an invalid session (401)
+- **Daily Timeline:** Date (`Dün`, `Bugün`, `Yarın` and weekday display) and staff filtering, summary cards (`Onaylı Randevular`, `Boş Slotlar`, `İptal`), appointment status updates (`CONFIRMED`, `CANCELLED`, `COMPLETED`), and blacklisting customers
+- **Calendar:** Monthly appointment and slot summary by date range, plus day-detail view
+- **Working Hours (Slot Management):** Single slot creation, daily bulk slot generation for a single barber (`/admin/generate`), one-click bulk slot generation across a date range for all active barbers (`/admin/generate-all`), individual slot deletion (safe deactivation if linked to an appointment), and closing a day by clearing empty slots
+- **Staff (Barber Management):** Adding, editing, activating/deactivating barbers, configuring default working hours / slot duration / weekly day off and date-range leave (controlled cancellation for conflicting future appointments), and deletion (soft-delete by cancelling future active appointments)
+- **Blacklist:** Adding customers to the blacklist using normalized Turkish mobile phone formatting, listing entries, and removing blocks
+- **Settings:** Updating shop name, phone, address, shop open/closed status, and admin username / password (issues a new JWT)
 
-**Platform yönetimi (Çoklu dükkan / Onboarding)**
-- `X-Platform-Key` başlığıyla korunan platform uç noktaları üzerinden yeni dükkan + yönetici + ilk çalışan oluşturma ve dükkana özel kapak fotoğrafı (`coverImageUrl`) tanımlama (dükkan yöneticileri kapak fotoğrafını değiştiremez)
+**Platform management (Multi-shop / Onboarding)**
+- Creating a new shop + admin + initial barber and setting a shop-specific cover image (`coverImageUrl`) via platform endpoints protected with the `X-Platform-Key` header (shop admins cannot change the cover image)
 
-**Otomatik görevler (`Europe/Istanbul`)**
-- Her gün `03:00`'te tarihi geçmiş ve boş kalmış slotlar temizlenir (`TimeSlotCleanupTask`).
-- Her gün `19:00`'da ertesi günkü randevular için hatırlatma gönderilir (`WhatsAppReminderScheduler`).
-- 5 dakikada bir çalışan görevler randevuya 2 saat ve 30 dakika kalan müşterilere hatırlatma gönderir; her hatırlatma ayrı bayrakla takip edilerek mükerrer gönderim engellenir.
+**Scheduled tasks (`Europe/Istanbul`)**
+- Every day at `03:00`, past and unbooked slots are cleaned up (`TimeSlotCleanupTask`).
+- Every day at `19:00`, reminders are sent for the next day's appointments (`WhatsAppReminderScheduler`).
+- Tasks running every 5 minutes send reminders to customers 2 hours and 30 minutes before their appointment; each reminder is tracked with a separate flag to prevent duplicate sends.
 
-## Teknolojiler
+## Technologies
 
-| Katman | Teknolojiler |
+| Layer | Technologies |
 | :--- | :--- |
 | Backend | Java 21, Spring Boot 4.1.1, Spring Web, Spring Data JPA (Hibernate), Spring Security, Bean Validation |
-| Kimlik doğrulama ve güvenlik | JWT (`jjwt 0.12.6`), BCrypt, `X-Platform-Key` API anahtarı, IP tabanlı Rate Limiting |
-| Veritabanı | PostgreSQL |
-| Dokümantasyon | `springdoc-openapi` 3.1.1 (Swagger UI) |
-| Bildirim | Twilio WhatsApp API |
+| Authentication & Security | JWT (`jjwt 0.12.6`), BCrypt, `X-Platform-Key` API key, IP-based Rate Limiting |
+| Database | PostgreSQL |
+| Documentation | `springdoc-openapi` 3.1.1 (Swagger UI) |
+| Notifications | Twilio WhatsApp API |
 | Frontend | React 19, TypeScript, Vite 8, React Router 7, Axios, Tailwind CSS v4 |
-| Araçlar | Maven Wrapper (`mvnw`), Docker (PostgreSQL için), Git |
+| Tools | Maven Wrapper (`mvnw`), Docker (for PostgreSQL), Git |
 
-## Veri Modeli
+## Data Model
 
-- **Shop**: Dükkan adı, benzersiz `slug`, telefon, adres, `coverImageUrl` ve `isActive` durumu
-- **Admin**: Bir dükkana bağlı yönetici hesabı (BCrypt parolalı)
-- **Barber**: Bir dükkana bağlı çalışan/usta; uzmanlık, telefon, varsayılan başlangıç/bitiş saati, slot süresi, haftalık izin günü (`dayOff`), tarih aralıklı izin (`leaveStartDate`/`leaveEndDate`), `active` ve `deleted` alanları
-- **TimeSlot**: Dükkan ve çalışana bağlı tarih, başlangıç ve bitiş saati; `booked` ve `active` alanları. `(barber_id, slot_date, start_time)` üzerinde benzersizlik kısıtı ve `(shop_id, slot_date)`, `(barber_id, slot_date)` indeksleri bulunur.
-- **Appointment**: Dükkan, çalışan ve slota bağlı müşteri adı, normalize telefon, hizmet türü, durum (`CONFIRMED`, `CANCELLED`, `COMPLETED`), benzersiz iptal kodu ve hatırlatma bayrakları
-- **Blacklist**: Dükkan bazında engellenen müşteri telefonları (`(shop_id, customer_phone)` benzersizlik kısıtı), engelleme sebebi ve tarihi
+- **Shop**: Shop name, unique `slug`, phone, address, `coverImageUrl`, and `isActive` status
+- **Admin**: Admin account linked to a shop (with BCrypt-hashed password)
+- **Barber**: Staff member/barber linked to a shop; specialty, phone, default start/end time, slot duration, weekly day off (`dayOff`), date-range leave (`leaveStartDate`/`leaveEndDate`), `active`, and `deleted` fields
+- **TimeSlot**: Date, start time, and end time linked to a shop and barber; `booked` and `active` fields. Includes a unique constraint on `(barber_id, slot_date, start_time)` and indexes on `(shop_id, slot_date)` and `(barber_id, slot_date)`.
+- **Appointment**: Customer name, normalized phone number, service type, status (`CONFIRMED`, `CANCELLED`, `COMPLETED`), unique cancellation code, and reminder flags linked to a shop, barber, and slot
+- **Blacklist**: Customer phone numbers blocked per shop (`(shop_id, customer_phone)` unique constraint), block reason, and date
 
-## API Özeti
+## API Overview
 
-Tüm uç noktalar `/api/v1` altındadır. Ayrıntılar `dev` profilinde aktif olan Swagger UI üzerinden görülebilir.
+All endpoints are under `/api/v1`. Full details can be inspected via Swagger UI, which is enabled in the `dev` profile.
 
-| Alan | Yöntem ve yol | Erişim |
+| Domain | Method and Path | Access |
 | :--- | :--- | :--- |
-| Sistem sağlığı | `GET /health` | Herkese açık (`SELECT 1` DB kontrolü) |
-| Kimlik doğrulama | `POST /auth/login` | Herkese açık |
-| Oturum profili | `GET /auth/me` | JWT gerekli |
-| Dükkan bilgisi | `GET /shops/slug/{slug}`, `GET /shops/{shopId}/barbers` | Herkese açık |
-| Müsait slotlar | `GET /slots/available` | Herkese açık |
-| Randevu alma / iptal | `POST /appointments`, `DELETE /appointments/cancel/{cancellationCode}` | Herkese açık |
-| Dükkan yönetimi | `PUT /shops/{shopId}`, `PATCH /shops/{shopId}/status` | JWT gerekli |
-| Randevu yönetimi | `GET /admin/appointments`, `GET /admin/appointments/range`, `PATCH /admin/appointments/{id}/status` | JWT gerekli |
-| Slot yönetimi | `GET /admin/slots`, `POST /admin/slots`, `POST /admin/generate`, `POST /admin/generate-all`, `DELETE /admin/slots/{id}`, `DELETE /admin/slots/by-date/{shopId}/{date}` | JWT gerekli |
-| Çalışan yönetimi | `GET /admin/barbers`, `POST /admin/barbers`, `PUT /admin/barbers/{barberId}`, `PATCH /admin/barbers/{barberId}/status`, `PUT /admin/barbers/{barberId}/schedule`, `DELETE /admin/barbers/{barberId}` | JWT gerekli |
-| Kara liste | `GET /admin/blacklist`, `POST /admin/ban-customer`, `DELETE /admin/blacklist/{id}` | JWT gerekli |
-| Yönetici güvenliği | `PUT /admin/{adminId}/security` | JWT gerekli |
-| Platform yönetimi | `POST /platform/shops`, `PATCH /platform/shops/{shopId}/cover-image` | `X-Platform-Key` gerekli |
+| System health | `GET /health` | Public (`SELECT 1` DB check) |
+| Authentication | `POST /auth/login` | Public |
+| Session profile | `GET /auth/me` | JWT required |
+| Shop info | `GET /shops/slug/{slug}`, `GET /shops/{shopId}/barbers` | Public |
+| Available slots | `GET /slots/available` | Public |
+| Booking / cancellation | `POST /appointments`, `DELETE /appointments/cancel/{cancellationCode}` | Public |
+| Shop management | `PUT /shops/{shopId}`, `PATCH /shops/{shopId}/status` | JWT required |
+| Appointment management | `GET /admin/appointments`, `GET /admin/appointments/range`, `PATCH /admin/appointments/{id}/status` | JWT required |
+| Slot management | `GET /admin/slots`, `POST /admin/slots`, `POST /admin/generate`, `POST /admin/generate-all`, `DELETE /admin/slots/{id}`, `DELETE /admin/slots/by-date/{shopId}/{date}` | JWT required |
+| Staff management | `GET /admin/barbers`, `POST /admin/barbers`, `PUT /admin/barbers/{barberId}`, `PATCH /admin/barbers/{barberId}/status`, `PUT /admin/barbers/{barberId}/schedule`, `DELETE /admin/barbers/{barberId}` | JWT required |
+| Blacklist | `GET /admin/blacklist`, `POST /admin/ban-customer`, `DELETE /admin/blacklist/{id}` | JWT required |
+| Admin security | `PUT /admin/{adminId}/security` | JWT required |
+| Platform management | `POST /platform/shops`, `PATCH /platform/shops/{shopId}/cover-image` | `X-Platform-Key` required |
 
-## Kurulum ve Çalıştırma
+## Setup and Running
 
-### Gereksinimler
+### Prerequisites
 - Java 21
-- Node.js (güncel LTS) ve npm
-- Docker (PostgreSQL'i hızlıca ayağa kaldırmak için) ya da yerel bir PostgreSQL
-- İsteğe bağlı: WhatsApp bildirimleri için Twilio hesabı
+- Node.js (current LTS) and npm
+- Docker (to quickly spin up PostgreSQL) or a local PostgreSQL instance
+- Optional: Twilio account for WhatsApp notifications
 
-### 1. Veritabanı
+### 1. Database
 
-Varsayılan yapılandırma `localhost:5433` portundaki `barberdb` veritabanını bekler (yerel `dev` profili varsayılan parola olarak `barberpassword` kullanır):
+The default configuration expects the `barberdb` database on `localhost:5433` (the local `dev` profile uses `barberpassword` as the default password):
 
 ```bash
 docker run --name barber-postgres \
@@ -93,30 +98,30 @@ docker run --name barber-postgres \
   -d postgres
 ```
 
-### 2. Backend profilleri ve ortam değişkenleri
+### 2. Backend profiles and environment variables
 
-Ana `application.properties` dosyası canlıya güvenli (fail-safe) varsayılanlarla gelir (`spring.jpa.hibernate.ddl-auto=validate`, Swagger kapalı, başlangıç seed kapalı ve varsayılan aktif profil atanmaz).
+The base `application.properties` file ships with production-safe (fail-safe) defaults (`spring.jpa.hibernate.ddl-auto=validate`, Swagger disabled, initial seeding disabled, and no default active profile assigned).
 
-- **Geliştirme profili (`dev`):** Yerel geliştirme için `SPRING_PROFILES_ACTIVE=dev` kullanın (`ddl-auto=update`, Swagger UI açık, ilk veri seed açık, yerel geliştirme için varsayılan veritabanı parolası, JWT gizli anahtarı ve platform API anahtarı tanımlı).
-- **Canlı profil (`prod`):** `SPRING_PROFILES_ACTIVE=prod` ile çalıştırın ve aşağıdaki ortam değişkenlerini tanımlayın:
+- **Development profile (`dev`):** Use `SPRING_PROFILES_ACTIVE=dev` for local development (`ddl-auto=update`, Swagger UI enabled, initial data seed enabled, with default local development database password, JWT secret key, and platform API key configured).
+- **Production profile (`prod`):** Run with `SPRING_PROFILES_ACTIVE=prod` and define the following environment variables:
 
-| Değişken | Açıklama |
+| Variable | Description |
 | :--- | :--- |
-| `SPRING_DATASOURCE_URL` | PostgreSQL JDBC bağlantı adresi |
-| `SPRING_DATASOURCE_USERNAME` | Veritabanı kullanıcı adı |
-| `SPRING_DATASOURCE_PASSWORD` | Veritabanı parolası |
-| `JWT_SECRET` | En az 32 bayt uzunluğunda JWT imzalama anahtarı |
-| `PLATFORM_API_KEY` | `/api/v1/platform/**` uç noktaları için platform anahtarı (`X-Platform-Key`) |
-| `CORS_ALLOWED_ORIGINS` | İzin verilen frontend adresleri (virgülle ayrılmış) |
-| `APP_RATE_LIMIT_TRUST_PROXY` | Ters proxy arkasında `X-Forwarded-For` okumak için `true` |
-| `TWILIO_ACCOUNT_SID` | İsteğe bağlı Twilio Account SID |
-| `TWILIO_AUTH_TOKEN` | İsteğe bağlı Twilio Auth Token |
-| `TWILIO_WHATSAPP_FROM` | Gönderici numara (`whatsapp:+...`) |
-| `TWILIO_CONTENT_SID` | Twilio onaylı şablon Content SID |
+| `SPRING_DATASOURCE_URL` | PostgreSQL JDBC connection URL |
+| `SPRING_DATASOURCE_USERNAME` | Database username |
+| `SPRING_DATASOURCE_PASSWORD` | Database password |
+| `JWT_SECRET` | JWT signing key at least 32 bytes long |
+| `PLATFORM_API_KEY` | Platform key (`X-Platform-Key`) for `/api/v1/platform/**` endpoints |
+| `CORS_ALLOWED_ORIGINS` | Allowed frontend origins (comma-separated) |
+| `APP_RATE_LIMIT_TRUST_PROXY` | Set to `true` to read `X-Forwarded-For` behind a reverse proxy |
+| `TWILIO_ACCOUNT_SID` | Optional Twilio Account SID |
+| `TWILIO_AUTH_TOKEN` | Optional Twilio Auth Token |
+| `TWILIO_WHATSAPP_FROM` | Sender number (`whatsapp:+...`) |
+| `TWILIO_CONTENT_SID` | Twilio-approved template Content SID |
 
-Twilio bilgileri tanımlı değilse uygulama yine çalışır; yalnızca WhatsApp mesajları gönderilmez ve hata günlüğe yazılır.
+If Twilio credentials are not configured, the application still runs; WhatsApp messages simply will not be sent and errors will be logged.
 
-### 3. Backend'i çalıştırma
+### 3. Running the Backend
 
 **Linux / macOS:**
 ```bash
@@ -131,12 +136,12 @@ cd barber-backend
 ```
 
 - API: `http://localhost:8080`
-- Sağlık kontrolü: `http://localhost:8080/api/v1/health`
-- Swagger UI (`dev` profilinde): `http://localhost:8080/swagger-ui/index.html`
+- Health check: `http://localhost:8080/api/v1/health`
+- Swagger UI (in `dev` profile): `http://localhost:8080/swagger-ui/index.html`
 
-İlk açılışta (`dev` profilinde) veritabanında hiç dükkan yoksa örnek bir dükkan (`slug`: `Admin-Shop`), varsayılan yönetici (`admin` / `12345678`) ve bir varsayılan çalışan (`Baş Berber`) otomatik oluşturulur. İlk girişten sonra yönetim panelindeki **Ayarlar** sayfasından kullanıcı adı ve parolayı mutlaka değiştirin.
+On first startup (in `dev` profile), if there are no shops in the database, a sample shop (`slug`: `Admin-Shop`), a default admin (`admin` / `12345678`), and a default barber (`Baş Berber`) are automatically created. After your first login, be sure to change the username and password from the **Settings** page in the admin panel.
 
-### 4. Frontend'i çalıştırma
+### 4. Running the Frontend
 
 ```bash
 cd barber-frontend
@@ -144,26 +149,26 @@ npm install
 npm run dev
 ```
 
-İsteğe bağlı frontend ortam değişkenleri:
-- `VITE_API_URL`: Backend API kök adresi (varsayılan: `http://localhost:8080/api/v1`)
-- `VITE_DEFAULT_SHOP_SLUG`: Tanımlanırsa `/` adresi otomatik bu dükkana yönlenir
+Optional frontend environment variables:
+- `VITE_API_URL`: Backend API base URL (default: `http://localhost:8080/api/v1`)
+- `VITE_DEFAULT_SHOP_SLUG`: If defined, `/` automatically redirects to this shop
 
-Arayüz `http://localhost:5173` adresinde açılır:
-- Müşteri sayfası: `http://localhost:5173/Admin-Shop`
-- Yönetim paneli: `http://localhost:5173/Admin-Shop/admin`
+The UI runs at `http://localhost:5173`:
+- Customer page: `http://localhost:5173/Admin-Shop`
+- Admin panel: `http://localhost:5173/Admin-Shop/admin`
 
-## Güvenlik ve Performans Notları
+## Security and Performance Notes
 
-- Parolalar BCrypt ile hash'lenerek saklanır; oturumlar stateless JWT ile doğrulanır ve tüm yönetim uç noktalarında dükkan bazlı yetki kontrolü (`CurrentAdminService`) uygulanır.
-- Platform uç noktaları `X-Platform-Key` başlığıyla sabit zamanlı karşılaştırma üzerinden korunur.
-- IP tabanlı hız sınırlama (`RateLimitFilter`): giriş `10/dk`, randevu iptali `10/dk`, randevu oluşturma `20/dk`, platform uç noktaları `10/dk`.
-- Randevu oluşturma, iptal, durum güncelleme ve toplu slot üretiminde karamsar kilitleme (`PESSIMISTIC_WRITE`) ile eşzamanlılık ve çifte rezervasyon engellenir.
-- Müşteri uç noktaları çalışan telefon numaralarını döndürmez (`PublicBarberResponse`).
-- Tüm zaman ve tarih hesaplamaları `Europe/Istanbul` saat diliminde yapılır.
+- Passwords are stored hashed with BCrypt; sessions are verified with stateless JWT, and shop-scoped authorization (`CurrentAdminService`) is enforced on all admin endpoints.
+- Platform endpoints are protected via the `X-Platform-Key` header using constant-time comparison.
+- IP-based rate limiting (`RateLimitFilter`): login `10/min`, appointment cancellation `10/min`, appointment creation `20/min`, platform endpoints `10/min`.
+- Pessimistic locking (`PESSIMISTIC_WRITE`) is used during appointment creation, cancellation, status updates, and bulk slot generation to prevent concurrency issues and double bookings.
+- Customer endpoints do not return barber phone numbers (`PublicBarberResponse`).
+- All date and time calculations use the `Europe/Istanbul` time zone.
 
-## Geliştirme Planı
+## Roadmap
 
-- Canlı dağıtım dosyaları (`Dockerfile` / Docker Compose, SPA yönlendirme kuralları) ve Flyway veritabanı migrasyonları
-- Birim ve entegrasyon testlerinin genişletilmesi
-- Canlı WhatsApp Business şablonları ve olay tabanlı (`AFTER_COMMIT`) bildirim iyileştirmeleri
-- Dükkana özel logo ve favicon desteği
+- Production deployment files (`Dockerfile` / Docker Compose, SPA routing rules) and Flyway database migrations
+- Expanding unit and integration tests
+- Production WhatsApp Business templates and event-driven (`AFTER_COMMIT`) notification improvements
+- Shop-specific logo and favicon support
